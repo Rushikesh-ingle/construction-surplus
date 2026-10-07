@@ -1,0 +1,268 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 28px;
+    }
+    @media (max-width: 900px) {
+      .profile-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .user-hero-card {
+      text-align: center;
+      padding: 32px 20px;
+    }
+    .profile-avatar-big {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 0 auto 16px auto;
+      box-shadow: 0 4px 10px rgba(30, 64, 175, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Profile & Business Settings</h1>
+          <p class="page-subtitle">Manage your verified identity, business tax details, and marketplace reputation</p>
+        </div>
+      </div>
+
+      <div class="profile-layout">
+        
+        <!-- Left: User Identity Card -->
+        <div>
+          <div class="card user-hero-card">
+            <div class="profile-avatar-big" id="profAvatar">U</div>
+            <h2 style="font-size: 1.3rem; font-weight: 800;" id="profFullName">Loading...</h2>
+            <div id="profRoleBadge" style="margin-top: 6px;"></div>
+            
+            <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: left; font-size: 0.9rem;">
+              <div style="margin-bottom: 12px;">
+                <span style="color: var(--text-muted); display: block; font-size: 0.78rem; text-transform: uppercase;">Email</span>
+                <strong id="profEmail">--</strong>
+              </div>
+              <div style="margin-bottom: 12px;">
+                <span style="color: var(--text-muted); display: block; font-size: 0.78rem; text-transform: uppercase;">Phone Number</span>
+                <strong id="profPhone">--</strong>
+              </div>
+              <div style="margin-bottom: 12px;">
+                <span style="color: var(--text-muted); display: block; font-size: 0.78rem; text-transform: uppercase;">Platform Trust Score</span>
+                <strong id="profTrustScore" style="color: var(--primary);">--/100</strong>
+              </div>
+              <div>
+                <span style="color: var(--text-muted); display: block; font-size: 0.78rem; text-transform: uppercase;">Member Since</span>
+                <span id="profMemberSince" style="color: var(--text-muted);">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Received Reviews summary -->
+          <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+              <h3 class="card-title" style="font-size: 1rem;">Customer Feedback & Ratings</h3>
+            </div>
+            <div class="card-body" id="profReviewsList">
+              <div class="loading-container"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Business Profile Form -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Business & Operational Details</h2>
+                <p class="card-subtitle">Information stored in your public commercial profile</p>
+              </div>
+            </div>
+            
+            <div class="card-body">
+              <form id="profileForm">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="compName">Company / Business Name</label>
+                    <input type="text" id="compName" class="form-input" placeholder="e.g. Sharma Constructions Pvt Ltd">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="gstNumber">GST Number</label>
+                    <input type="text" id="gstNumber" class="form-input" placeholder="e.g. 27ABCDE1234F1Z5">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="licNumber">Contractor / Engineering License Number</label>
+                  <input type="text" id="licNumber" class="form-input" placeholder="e.g. LIC-MH-2024-001">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="addrLine">Registered Business Address</label>
+                  <input type="text" id="addrLine" class="form-input" placeholder="Office / Yard address">
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="cityInput">City</label>
+                    <input type="text" id="cityInput" class="form-input" placeholder="e.g. Pune">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="stateInput">State</label>
+                    <input type="text" id="stateInput" class="form-input" placeholder="e.g. Maharashtra">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pinInput">Pincode</label>
+                    <input type="text" id="pinInput" class="form-input" placeholder="e.g. 411045">
+                  </div>
+                </div>
+
+                <div style="margin-top: 10px;">
+                  <button type="submit" id="saveProfBtn" class="btn btn-primary btn-lg">
+                    Save Profile Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!Auth.requireLogin()) return;
+
+      const user = Auth.getUser();
+      loadUserProfile(user.user_id);
+      loadUserReviews(user.user_id);
+    });
+
+    async function loadUserProfile(userId) {
+      try {
+        const res = await API.get(`/users/${userId}`);
+        if (!res.success) throw new Error(res.message);
+
+        const u = res.data;
+
+        document.getElementById('profFullName').textContent = u.full_name;
+        document.getElementById('profAvatar').textContent = u.full_name ? u.full_name.charAt(0).toUpperCase() : 'U';
+        document.getElementById('profRoleBadge').innerHTML = Utils.renderStatusBadge(u.user_type);
+        document.getElementById('profEmail').textContent = u.email;
+        document.getElementById('profPhone').textContent = u.phone;
+        document.getElementById('profTrustScore').textContent = `${parseFloat(u.trust_score).toFixed(1)}/100`;
+        document.getElementById('profMemberSince').textContent = Utils.formatDate(u.created_at);
+
+        // Pre-fill form
+        document.getElementById('compName').value = u.company_name || '';
+        document.getElementById('gstNumber').value = u.gst_number || '';
+        document.getElementById('licNumber').value = u.license_number || '';
+        document.getElementById('addrLine').value = u.address || '';
+        document.getElementById('cityInput').value = u.city || '';
+        document.getElementById('stateInput').value = u.state || '';
+        document.getElementById('pinInput').value = u.pincode || '';
+
+      } catch (err) {
+        console.error('Failed to load profile:', err);
+        Utils.showToast(err.message, 'error');
+      }
+    }
+
+    async function loadUserReviews(userId) {
+      const box = document.getElementById('profReviewsList');
+      try {
+        const res = await API.get(`/reviews/user/${userId}`);
+        if (!res.success || !res.data || res.data.length === 0) {
+          box.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 16px 0;">No customer reviews received yet.</div>';
+          return;
+        }
+
+        box.innerHTML = res.data.slice(0, 4).map(r => `
+          <div style="border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <strong>${r.reviewer_name}</strong>
+              ${Utils.renderStars(r.rating)}
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">${r.review_text || 'No comment provided.'}</p>
+            <small style="color: var(--text-light); font-size: 0.75rem;">${Utils.formatDate(r.created_at)}</small>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        box.innerHTML = '<div style="color: var(--danger); font-size: 0.85rem;">Failed to load reviews.</div>';
+      }
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveProfBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      const payload = {
+        company_name: document.getElementById('compName').value.trim(),
+        gst_number: document.getElementById('gstNumber').value.trim(),
+        license_number: document.getElementById('licNumber').value.trim(),
+        address: document.getElementById('addrLine').value.trim(),
+        city: document.getElementById('cityInput').value.trim(),
+        state: document.getElementById('stateInput').value.trim(),
+        pincode: document.getElementById('pinInput').value.trim()
+      };
+
+      try {
+        const res = await API.post('/user-profiles', payload);
+        Utils.showToast(res.message || 'Profile saved successfully!', 'success');
+      } catch (err) {
+        Utils.showToast('Failed to save profile: ' + err.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Profile Changes';
+      }
+    });
+  </script>
+</body>
+</html>

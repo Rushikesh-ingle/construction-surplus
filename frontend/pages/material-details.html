@@ -1,0 +1,338 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Material Details | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .details-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+    @media (max-width: 992px) {
+      .details-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+      padding: 16px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+    }
+    .spec-item label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .spec-item span {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .seller-trust-box {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div style="margin-bottom: 20px;">
+        <a href="materials.html" style="font-weight: 600;">&larr; Back to Surplus Catalog</a>
+      </div>
+
+      <div id="detailsContent" class="details-layout">
+        <div class="loading-container" style="grid-column: 1/-1;"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Make Offer Modal -->
+  <div class="modal-overlay" id="offerModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Make an Offer on Surplus</h3>
+        <button class="modal-close-btn" id="closeOfferModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="makeOfferForm">
+          <div style="margin-bottom: 16px; padding: 12px; background: var(--primary-light); border-radius: var(--radius-sm);">
+            <strong id="modalMatTitle">Material Name</strong>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              Listed Price: <strong id="modalMatPrice" style="color: var(--primary);">₹0</strong> • Available Stock: <strong id="modalMatStock">0</strong>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="offerPrice">Your Offered Price (per unit) <span class="req">*</span></label>
+              <input type="number" id="offerPrice" class="form-input" placeholder="₹ per unit" step="0.5" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="offerQuantity">Requested Quantity <span class="req">*</span></label>
+              <input type="number" id="offerQuantity" class="form-input" placeholder="Units" min="1" step="1" required>
+            </div>
+          </div>
+
+          <div style="padding: 12px 16px; background: var(--bg-subtle); border-radius: var(--radius-sm); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 600; color: var(--text-muted);">Estimated Offer Total:</span>
+            <strong style="font-size: 1.25rem; color: var(--primary);" id="offerTotalEst">₹0.00</strong>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="offerPaymentMode">Proposed Payment Mode</label>
+            <select id="offerPaymentMode" class="form-select">
+              <option value="UPI">UPI / Digital Immediate</option>
+              <option value="BANK_TRANSFER">Direct Bank Transfer (NEFT / RTGS)</option>
+              <option value="CASH">Cash on Site Pickup</option>
+              <option value="CHEQUE">Company Account Cheque</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="offerMessage">Message / Negotiation Terms</label>
+            <textarea id="offerMessage" class="form-textarea" rows="3" placeholder="e.g. Can pick up today with our truck, or please confirm test certificates."></textarea>
+          </div>
+
+          <button type="submit" id="submitOfferBtn" class="btn btn-primary btn-block btn-lg">
+            Submit Offer to Seller
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentMaterial = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const materialId = Utils.getUrlParam('id');
+      if (!materialId) {
+        window.location.href = 'materials.html';
+        return;
+      }
+      loadMaterialDetails(materialId);
+
+      // Modal controls
+      document.getElementById('closeOfferModal').addEventListener('click', () => {
+        document.getElementById('offerModal').classList.remove('active');
+      });
+
+      // Recalculate estimated total
+      const priceInput = document.getElementById('offerPrice');
+      const qtyInput = document.getElementById('offerQuantity');
+      const updateEst = () => {
+        const p = parseFloat(priceInput.value) || 0;
+        const q = parseFloat(qtyInput.value) || 0;
+        document.getElementById('offerTotalEst').textContent = Utils.formatCurrency(p * q);
+      };
+      priceInput.addEventListener('input', updateEst);
+      qtyInput.addEventListener('input', updateEst);
+
+      // Offer Submit
+      document.getElementById('makeOfferForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!Auth.requireLogin()) return;
+
+        const submitBtn = document.getElementById('submitOfferBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+
+        const p = parseFloat(document.getElementById('offerPrice').value);
+        const q = parseFloat(document.getElementById('offerQuantity').value);
+        const pay = document.getElementById('offerPaymentMode').value;
+        const msg = document.getElementById('offerMessage').value.trim();
+
+        try {
+          const res = await API.post('/offers', {
+            material_id: currentMaterial.material_id,
+            offered_price: p,
+            requested_quantity: q,
+            payment_mode: pay,
+            message: msg
+          });
+
+          Utils.showToast(res.message || 'Offer submitted successfully!', 'success');
+          document.getElementById('offerModal').classList.remove('active');
+          setTimeout(() => {
+            window.location.href = 'offers.html';
+          }, 800);
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Offer to Seller';
+        }
+      });
+    });
+
+    async function loadMaterialDetails(id) {
+      const container = document.getElementById('detailsContent');
+      try {
+        const res = await API.get(`/materials/${id}`);
+        if (!res.success) throw new Error(res.message);
+
+        currentMaterial = res.data;
+        const m = currentMaterial;
+        const user = Auth.getUser();
+        const isOwnListing = user && user.user_id === m.seller_id;
+
+        container.innerHTML = `
+          <!-- Left: Material Specs & Overview -->
+          <div>
+            <div class="card">
+              <div class="card-body">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                  <span class="badge badge-primary" style="font-size: 0.85rem;">${m.category_name}</span>
+                  <div>
+                    ${Utils.renderStatusBadge(m.status)}
+                    <span class="badge badge-neutral" style="margin-left: 6px;">Condition: ${m.condition_type}</span>
+                  </div>
+                </div>
+
+                <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 8px;">
+                  ${m.material_name}
+                </h1>
+                
+                <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 24px;">
+                  <span style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">
+                    ${Utils.formatCurrency(m.price)}
+                  </span>
+                  <span style="color: var(--text-muted); font-size: 1.1rem;">per ${m.unit || 'unit'}</span>
+                  ${m.is_negotiable ? '<span class="badge badge-info" style="margin-left: 10px;">Price Negotiable</span>' : ''}
+                </div>
+
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;">Material Description</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; font-size: 0.95rem; white-space: pre-line;">
+                  ${m.description || 'No extended description provided by the seller.'}
+                </p>
+
+                <div class="spec-grid">
+                  <div class="spec-item">
+                    <label>Available Quantity</label>
+                    <span>${parseFloat(m.quantity)} ${m.unit || 'units'}</span>
+                  </div>
+                  <div class="spec-item">
+                    <label>Condition Quality</label>
+                    <span>${m.condition_type}</span>
+                  </div>
+                  <div class="spec-item">
+                    <label>Category</label>
+                    <span>${m.category_name}</span>
+                  </div>
+                  <div class="spec-item">
+                    <label>Listed On</label>
+                    <span>${Utils.formatDate(m.created_at)}</span>
+                  </div>
+                </div>
+
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-top: 24px; margin-bottom: 8px;">Storage & Pickup Location</h3>
+                <div style="padding: 16px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                  <div style="font-weight: 700;">📍 ${m.address_line || 'Site Warehouse'}</div>
+                  <div style="color: var(--text-muted); font-size: 0.9rem; margin-top: 2px;">
+                    ${m.city}, ${m.state} - ${m.pincode || 'Pincode on request'}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Seller Card & Action Panel -->
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="seller-trust-box">
+              <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Seller Information</span>
+              <h2 style="font-size: 1.35rem; font-weight: 800; margin-top: 6px; margin-bottom: 2px;">${m.seller_company || m.seller_name}</h2>
+              <div style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">Contact: ${m.seller_name} (${m.seller_role})</div>
+
+              <div style="padding: 14px; background: var(--primary-light); border-radius: var(--radius-sm); margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <span style="font-weight: 600; font-size: 0.85rem; color: var(--primary);">Trust Reputation:</span>
+                  <strong style="color: var(--primary); font-size: 1.1rem;">${parseFloat(m.seller_trust_score).toFixed(1)}/100</strong>
+                </div>
+                <div style="font-size: 0.82rem; color: var(--text-muted);">
+                  ⭐ ${(parseFloat(m.seller_avg_rating) || 5.0).toFixed(1)} average rating (${m.seller_review_count || 0} reviews)
+                </div>
+              </div>
+
+              <div style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 20px;">
+                <div>📞 <strong>${m.seller_phone}</strong></div>
+                <div>✉️ <strong>${m.seller_email}</strong></div>
+                ${m.seller_gst ? `<div>🏢 GST: <strong>${m.seller_gst}</strong></div>` : ''}
+              </div>
+
+              ${isOwnListing ? `
+                <div style="padding: 12px; background: var(--bg-subtle); border-radius: var(--radius-sm); text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+                  This is your own surplus listing.
+                </div>
+              ` : `
+                <button type="button" id="openOfferModalBtn" class="btn btn-primary btn-block btn-lg" style="margin-bottom: 10px;">
+                  Make an Offer
+                </button>
+                <a href="messages.html?recipient=${m.seller_id}" class="btn btn-secondary btn-block">
+                  💬 Direct Message Seller
+                </a>
+              `}
+            </div>
+          </div>
+        `;
+
+        if (!isOwnListing) {
+          document.getElementById('openOfferModalBtn').addEventListener('click', () => {
+            if (!Auth.requireLogin()) return;
+            document.getElementById('modalMatTitle').textContent = m.material_name;
+            document.getElementById('modalMatPrice').textContent = Utils.formatCurrency(m.price);
+            document.getElementById('modalMatStock').textContent = `${parseFloat(m.quantity)} ${m.unit}`;
+            document.getElementById('offerPrice').value = m.price;
+            document.getElementById('offerQuantity').value = 1;
+            document.getElementById('offerQuantity').max = m.quantity;
+            document.getElementById('offerTotalEst').textContent = Utils.formatCurrency(m.price);
+            document.getElementById('offerModal').classList.add('active');
+          });
+        }
+
+      } catch (err) {
+        console.error('Failed to load material:', err);
+        container.innerHTML = `<div class="empty-state" style="grid-column: 1/-1; color: var(--danger);"><div class="empty-icon">⚠️</div><div class="empty-title">Material Not Found</div><div class="empty-desc">${err.message}</div><a href="materials.html" class="btn btn-primary btn-sm">Return to Catalog</a></div>`;
+      }
+    }
+  </script>
+</body>
+</html>

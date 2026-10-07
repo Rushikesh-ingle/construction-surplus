@@ -1,0 +1,116 @@
+/* Responsive Breakpoints & Mobile Adaptations */
+
+/* Tablet & Smaller (< 1024px) */
+@media (max-width: 1024px) {
+
+    .nav-links {
+        gap: 16px;
+    }
+
+    .materials-grid {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+
+}
+
+/* Mobile Devices (< 768px) */
+@media (max-width: 768px) {
+
+    :root {
+        --header-height: 64px;
+    }
+
+    .site-header {
+        position: sticky;
+        top: 0;
+    }
+
+    .nav-toggle-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        background: none;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        color: var(--text-main);
+    }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: var(--header-height);
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        flex-direction: column;
+        padding: 20px;
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: var(--shadow-lg);
+        gap: 8px;
+    }
+
+    .nav-links.show {
+        display: flex;
+    }
+
+    .nav-links a {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+        background-color: var(--primary-light);
+    }
+
+    .nav-links a.active::after {
+        display: none;
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .footer-links {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    /* Chat split pane on mobile */
+    .chat-container {
+        flex-direction: column !important;
+        height: auto !important;
+    }
+
+    .chat-sidebar {
+        width: 100% !important;
+        max-height: 250px;
+    }
+
+}
+
+/* Default state for toggle button on desktop */
+.nav-toggle-btn {
+    display: none;
+}

@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Material Requirements | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Project Material Requirements</h1>
+          <p class="page-subtitle">View open site material demands and match them with surplus listings</p>
+        </div>
+        <a href="projects.html" class="btn btn-secondary">🏗️ View All Projects</a>
+      </div>
+
+      <!-- Filters -->
+      <div style="background: #ffffff; padding: 16px 20px; border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 24px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="reqCatFilter" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">Category:</label>
+          <select id="reqCatFilter" class="form-select" style="width: auto;">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="reqStatusFilter" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">Status:</label>
+          <select id="reqStatusFilter" class="form-select" style="width: auto;">
+            <option value="">All Statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="SOURCED">Sourced</option>
+            <option value="FULFILLED">Fulfilled</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Requirements Table Card -->
+      <div class="card">
+        <div class="card-body" style="padding: 0;">
+          <div id="allReqsContainer">
+            <div class="loading-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadCategories();
+      loadRequirements();
+
+      document.getElementById('reqCatFilter').addEventListener('change', loadRequirements);
+      document.getElementById('reqStatusFilter').addEventListener('change', loadRequirements);
+    });
+
+    async function loadCategories() {
+      try {
+        const res = await API.get('/categories');
+        if (res.success && res.data) {
+          const select = document.getElementById('reqCatFilter');
+          select.innerHTML = '<option value="">All Categories</option>' +
+            res.data.map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function loadRequirements() {
+      const box = document.getElementById('allReqsContainer');
+      box.innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+
+      const cat = document.getElementById('reqCatFilter').value;
+      const status = document.getElementById('reqStatusFilter').value;
+      const params = {};
+      if (cat) params.category_id = cat;
+      if (status) params.status = status;
+
+      try {
+        const res = await API.get('/project-requirements', params);
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          box.innerHTML = `
+            <div class="empty-state" style="border: none;">
+              <div class="empty-icon">📋</div>
+              <div class="empty-title">No Material Requirements Found</div>
+              <div class="empty-desc">Open any project to add specific construction material requirements.</div>
+            </div>
+          `;
+          return;
+        }
+
+        box.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Req ID</th>
+                <th>Project Name</th>
+                <th>Category</th>
+                <th>Required Quantity</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Marketplace Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${res.data.map(r => `
+                <tr>
+                  <td>#${r.requirement_id}</td>
+                  <td>
+                    <a href="project-details.html?id=${r.project_id}" style="font-weight: 700;">${r.project_name}</a>
+                    <div style="font-size: 0.78rem; color: var(--text-muted);">${r.customer_name}</div>
+                  </td>
+                  <td><span class="badge badge-primary">${r.category_name}</span></td>
+                  <td><strong>${parseFloat(r.required_quantity)} ${r.unit || ''}</strong></td>
+                  <td style="color: var(--text-muted); max-width: 250px;">${r.description || 'Standard requirements'}</td>
+                  <td>${Utils.renderStatusBadge(r.status)}</td>
+                  <td>
+                    <a href="materials.html?category_id=${r.category_id}" class="btn btn-outline btn-sm">
+                      🔍 Sourced Surplus
+                    </a>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+      } catch (err) {
+        box.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

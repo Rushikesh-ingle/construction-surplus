@@ -1,0 +1,318 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Offers | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .tab-nav {
+      display: flex;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      background: none;
+      border: none;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      position: relative;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 3px;
+    }
+    .offer-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .offer-card:hover {
+      border-color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Offers & Negotiations</h1>
+          <p class="page-subtitle">Track incoming buyer propositions and your outgoing surplus bids</p>
+        </div>
+        <a href="materials.html" class="btn btn-secondary">🔍 Browse Marketplace</a>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="tab-nav">
+        <button class="tab-btn active" id="tabReceivedBtn" onclick="switchTab('received')">
+          📥 Received Offers (As Seller)
+        </button>
+        <button class="tab-btn" id="tabSentBtn" onclick="switchTab('sent')">
+          📤 Sent Offers (As Buyer)
+        </button>
+      </div>
+
+      <!-- Offers List Container -->
+      <div id="offersContainer">
+        <div class="loading-container"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Counter Offer Modal -->
+  <div class="modal-overlay" id="counterModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Propose Counter Offer</h3>
+        <button class="modal-close-btn" id="closeCounterModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="counterForm">
+          <input type="hidden" id="counterOfferId">
+          <div style="margin-bottom: 16px;">
+            <strong id="counterMatName">Material</strong>
+            <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 2px;">
+              Buyer proposed: <strong id="counterBuyerProposed" style="color: var(--primary);">₹0</strong>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="counterPriceInput">Your Counter Price (per unit in ₹) <span class="req">*</span></label>
+            <input type="number" id="counterPriceInput" class="form-input" placeholder="e.g. 400" step="0.5" required>
+          </div>
+
+          <button type="submit" id="submitCounterBtn" class="btn btn-primary btn-block">
+            Send Counter Offer
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentTab = 'received';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!Auth.requireLogin()) return;
+      loadOffers();
+
+      document.getElementById('closeCounterModal').addEventListener('click', () => {
+        document.getElementById('counterModal').classList.remove('active');
+      });
+
+      document.getElementById('counterForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const offerId = document.getElementById('counterOfferId').value;
+        const price = parseFloat(document.getElementById('counterPriceInput').value);
+
+        try {
+          const res = await API.patch(`/offers/${offerId}/status`, {
+            status: 'COUNTERED',
+            counter_price: price
+          });
+          Utils.showToast(res.message, 'success');
+          document.getElementById('counterModal').classList.remove('active');
+          loadOffers();
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabReceivedBtn').classList.toggle('active', tab === 'received');
+      document.getElementById('tabSentBtn').classList.toggle('active', tab === 'sent');
+      loadOffers();
+    }
+
+    async function loadOffers() {
+      const container = document.getElementById('offersContainer');
+      container.innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+
+      try {
+        const res = await API.get('/offers', { type: currentTab });
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">🏷️</div>
+              <div class="empty-title">No ${currentTab === 'received' ? 'Received' : 'Sent'} Offers</div>
+              <div class="empty-desc">
+                ${currentTab === 'received' 
+                  ? 'When buyers propose prices on your listed materials, they will appear here for your review.' 
+                  : 'You have not made any offers yet. Explore the marketplace catalog to find surplus materials and bid.'}
+              </div>
+              <a href="materials.html" class="btn btn-primary btn-sm">Explore Materials</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = res.data.map(o => {
+          const totalOffered = parseFloat(o.offered_price) * parseFloat(o.requested_quantity);
+          const isPending = o.status === 'PENDING';
+          const isAccepted = o.status === 'ACCEPTED';
+          const isCountered = o.status === 'COUNTERED';
+          const hasOrder = !!o.order_id;
+
+          return `
+            <div class="offer-card">
+              <div style="flex: 1; min-width: 280px;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                  <a href="material-details.html?id=${o.material_id}" style="font-size: 1.15rem; font-weight: 700; color: var(--text-main);">
+                    ${o.material_name}
+                  </a>
+                  ${Utils.renderStatusBadge(o.status)}
+                </div>
+
+                <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">
+                  ${currentTab === 'received' 
+                    ? `From: <strong>${o.buyer_name}</strong> (${o.buyer_phone})` 
+                    : `Seller: <strong>${o.seller_name}</strong>`}
+                  • Date: ${Utils.formatDate(o.created_at)}
+                </div>
+
+                <div style="display: flex; gap: 20px; font-size: 0.9rem; flex-wrap: wrap;">
+                  <div>Offered: <strong style="color: var(--primary);">${Utils.formatCurrency(o.offered_price)}</strong>/${o.unit}</div>
+                  <div>Quantity: <strong>${parseFloat(o.requested_quantity)} ${o.unit}</strong></div>
+                  <div>Total Value: <strong>${Utils.formatCurrency(totalOffered)}</strong></div>
+                  <div>Payment Mode: <span class="badge badge-neutral">${o.payment_mode || 'UPI'}</span></div>
+                </div>
+
+                ${isCountered && o.counter_price ? `
+                  <div style="margin-top: 8px; padding: 8px 12px; background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius-sm); font-size: 0.88rem;">
+                    ⚠️ <strong>Seller Countered:</strong> ${Utils.formatCurrency(o.counter_price)} per ${o.unit} (Total: ${Utils.formatCurrency(parseFloat(o.counter_price) * parseFloat(o.requested_quantity))})
+                  </div>
+                ` : ''}
+
+                ${o.message ? `
+                  <div style="margin-top: 8px; font-size: 0.85rem; color: var(--text-muted); font-style: italic;">
+                    "${o.message}"
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Action Buttons -->
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                ${currentTab === 'received' && isPending ? `
+                  <button onclick="updateOfferStatus(${o.offer_id}, 'ACCEPTED')" class="btn btn-success btn-sm">Accept</button>
+                  <button onclick="openCounterModal(${o.offer_id}, '${o.material_name.replace(/'/g, "\\'")}', ${o.offered_price})" class="btn btn-outline btn-sm">Counter</button>
+                  <button onclick="updateOfferStatus(${o.offer_id}, 'REJECTED')" class="btn btn-danger btn-sm">Decline</button>
+                ` : ''}
+
+                ${currentTab === 'sent' && isCountered ? `
+                  <button onclick="updateOfferStatus(${o.offer_id}, 'ACCEPTED')" class="btn btn-success btn-sm">Accept Counter</button>
+                  <button onclick="updateOfferStatus(${o.offer_id}, 'REJECTED')" class="btn btn-danger btn-sm">Decline</button>
+                ` : ''}
+
+                ${isAccepted && !hasOrder ? `
+                  <button onclick="createOrderFromOffer(${o.offer_id})" class="btn btn-primary btn-sm">
+                    📦 Generate Official Order
+                  </button>
+                ` : ''}
+
+                ${hasOrder ? `
+                  <a href="order-details.html?id=${o.order_id}" class="btn btn-secondary btn-sm">
+                    View Order #${o.order_id}
+                  </a>
+                ` : ''}
+
+                <a href="messages.html?recipient=${currentTab === 'received' ? o.buyer_user_id : o.seller_id}" class="btn btn-secondary btn-sm" title="Chat">
+                  💬 Chat
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error('Failed to load offers:', err);
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">Error loading offers: ${err.message}</div>`;
+      }
+    }
+
+    async function updateOfferStatus(offerId, status) {
+      if (!confirm(`Are you sure you want to set this offer to ${status}?`)) return;
+
+      try {
+        const res = await API.patch(`/offers/${offerId}/status`, { status });
+        Utils.showToast(res.message, 'success');
+        loadOffers();
+      } catch (err) {
+        Utils.showToast(err.message, 'error');
+      }
+    }
+
+    function openCounterModal(offerId, matName, offeredPrice) {
+      document.getElementById('counterOfferId').value = offerId;
+      document.getElementById('counterMatName').textContent = matName;
+      document.getElementById('counterBuyerProposed').textContent = Utils.formatCurrency(offeredPrice);
+      document.getElementById('counterPriceInput').value = offeredPrice;
+      document.getElementById('counterModal').classList.add('active');
+    }
+
+    async function createOrderFromOffer(offerId) {
+      if (!confirm('Convert this accepted offer into an official confirmed order?')) return;
+
+      try {
+        const res = await API.post('/orders', { offer_id: offerId });
+        Utils.showToast('Order confirmed! Receipt generated.', 'success');
+        setTimeout(() => {
+          window.location.href = `order-details.html?id=${res.order_id}`;
+        }, 600);
+      } catch (err) {
+        Utils.showToast(err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

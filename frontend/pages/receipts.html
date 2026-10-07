@@ -1,0 +1,248 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Official Trade Receipt | Construction Surplus</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .invoice-card {
+      max-width: 800px;
+      margin: 20px auto;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 40px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media print {
+      .site-header, .site-footer, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .invoice-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="no-print" style="max-width: 800px; margin: 0 auto 20px auto; display: flex; justify-content: space-between; align-items: center;">
+        <a href="orders.html" style="font-weight: 600;">&larr; Back to Orders</a>
+        <button onclick="window.print()" class="btn btn-primary">
+          🖨️ Print / Save as PDF
+        </button>
+      </div>
+
+      <div id="receiptContainer">
+        <div class="loading-container"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!Auth.requireLogin()) return;
+
+      const receiptId = Utils.getUrlParam('id');
+      const orderId = Utils.getUrlParam('order_id');
+
+      if (receiptId) {
+        loadSingleReceipt(receiptId);
+      } else if (orderId) {
+        loadReceiptByOrder(orderId);
+      } else {
+        loadAllReceipts();
+      }
+    });
+
+    async function loadSingleReceipt(id) {
+      const container = document.getElementById('receiptContainer');
+      try {
+        const res = await API.get(`/receipts/${id}`);
+        if (!res.success) throw new Error(res.message);
+
+        renderInvoice(res.data);
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+
+    async function loadReceiptByOrder(orderId) {
+      const container = document.getElementById('receiptContainer');
+      try {
+        const res = await API.get(`/receipts/order/${orderId}`);
+        if (!res.success) throw new Error(res.message);
+
+        loadSingleReceipt(res.data.receipt_id);
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+
+    function renderInvoice(r) {
+      const container = document.getElementById('receiptContainer');
+      container.innerHTML = `
+        <div class="invoice-card">
+          <!-- Header -->
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--primary); padding-bottom: 24px; margin-bottom: 24px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <div class="brand-badge">CS</div>
+                <h2 style="font-size: 1.4rem; color: var(--primary);">ConstructionSurplus</h2>
+              </div>
+              <p style="color: var(--text-muted); font-size: 0.85rem;">Official Surplus Transaction Receipt & Invoice</p>
+            </div>
+
+            <div style="text-align: right;">
+              <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);">${r.receipt_number}</h1>
+              <div style="color: var(--text-muted); font-size: 0.9rem;">Date: <strong>${Utils.formatDate(r.receipt_date)}</strong></div>
+              <div style="color: var(--text-muted); font-size: 0.9rem;">Order Reference: <strong>#${r.order_id}</strong></div>
+            </div>
+          </div>
+
+          <!-- Parties -->
+          <div class="form-row" style="margin-bottom: 32px;">
+            <div>
+              <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Seller Details</h4>
+              <div style="font-weight: 700; font-size: 1.05rem;">${r.seller_company || r.seller_name}</div>
+              <div style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; margin-top: 4px;">
+                ${r.seller_address || 'Registered Yard'}<br>
+                ${r.seller_gst ? `GSTIN: ${r.seller_gst}<br>` : ''}
+                Phone: ${r.seller_phone}<br>
+                Email: ${r.seller_email}
+              </div>
+            </div>
+
+            <div>
+              <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Buyer Details</h4>
+              <div style="font-weight: 700; font-size: 1.05rem;">${r.buyer_name}</div>
+              <div style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; margin-top: 4px;">
+                ${r.buyer_address || 'Project Delivery Site'}<br>
+                Phone: ${r.buyer_phone}<br>
+                Email: ${r.buyer_email}
+              </div>
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <table class="data-table" style="margin-bottom: 24px;">
+            <thead>
+              <tr>
+                <th>Description / Surplus Item</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th style="text-align: right;">Amount (INR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(r.items || []).map(i => `
+                <tr>
+                  <td><strong>${i.material_name}</strong></td>
+                  <td>${parseFloat(i.quantity)} ${i.unit || ''}</td>
+                  <td>${Utils.formatCurrency(i.unit_price)}</td>
+                  <td style="text-align: right;"><strong>${Utils.formatCurrency(i.subtotal)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" style="text-align: right; font-weight: 700; padding: 14px 18px;">Total Paid:</td>
+                <td style="text-align: right; font-size: 1.3rem; font-weight: 800; color: var(--primary); padding: 14px 18px;">
+                  ${Utils.formatCurrency(r.total_amount)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <!-- Payment Info & Note -->
+          <div style="padding: 16px; background: var(--bg-subtle); border-radius: var(--radius-sm); font-size: 0.88rem; line-height: 1.6; color: var(--text-muted);">
+            <div>Payment Mode: <strong>${r.payment_mode || 'UPI'}</strong> • Payment Status: <strong style="color: var(--success);">${r.payment_status || 'PAID'}</strong></div>
+            <div style="margin-top: 4px;">This official receipt certifies the transfer and procurement of surplus building materials recorded in the Construction Surplus Marketplace database.</div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadAllReceipts() {
+      const container = document.getElementById('receiptContainer');
+      try {
+        const res = await API.get('/receipts');
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-title">No Receipts Issued Yet</div></div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="card" style="max-width: 800px; margin: 0 auto;">
+            <div class="card-header"><h2 class="card-title">All Receipts & Invoices</h2></div>
+            <div class="card-body" style="padding: 0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Receipt #</th>
+                    <th>Date</th>
+                    <th>Buyer</th>
+                    <th>Seller</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${res.data.map(r => `
+                    <tr>
+                      <td><strong>${r.receipt_number}</strong></td>
+                      <td>${Utils.formatDate(r.receipt_date)}</td>
+                      <td>${r.buyer_name}</td>
+                      <td>${r.seller_name}</td>
+                      <td><strong>${Utils.formatCurrency(r.total_amount)}</strong></td>
+                      <td><a href="receipts.html?id=${r.receipt_id}" class="btn btn-primary btn-sm">View Receipt</a></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

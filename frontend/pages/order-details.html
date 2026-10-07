@@ -1,0 +1,380 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Details | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .order-stepper {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+      margin: 24px 0 32px 0;
+    }
+    .order-stepper::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: 15%;
+      right: 15%;
+      height: 3px;
+      background: var(--border-color);
+      z-index: 1;
+    }
+    .step-point {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      background: #ffffff;
+      padding: 0 10px;
+    }
+    .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-subtle);
+      border: 2px solid var(--border-color);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      margin: 0 auto 6px auto;
+      font-size: 0.9rem;
+    }
+    .step-point.active .step-circle {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .step-point.done .step-circle {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div style="margin-bottom: 20px;">
+        <a href="orders.html" style="font-weight: 600;">&larr; Back to Orders List</a>
+      </div>
+
+      <div id="orderDetailsBox">
+        <div class="loading-container"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Leave Review Modal -->
+  <div class="modal-overlay" id="reviewModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Rate & Review Trade Partner</h3>
+        <button class="modal-close-btn" id="closeReviewModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="submitReviewForm">
+          <input type="hidden" id="revToUserId">
+          <input type="hidden" id="revOrderId">
+
+          <div class="form-group" style="text-align: center;">
+            <label class="form-label" style="margin-bottom: 10px;">Select Star Rating</label>
+            <div style="display: flex; justify-content: center; gap: 8px; font-size: 2rem;" id="starRatingSelect">
+              <span class="star-pick" data-val="1" style="cursor: pointer;">★</span>
+              <span class="star-pick" data-val="2" style="cursor: pointer;">★</span>
+              <span class="star-pick" data-val="3" style="cursor: pointer;">★</span>
+              <span class="star-pick" data-val="4" style="cursor: pointer;">★</span>
+              <span class="star-pick" data-val="5" style="cursor: pointer; color: #f59e0b;">★</span>
+            </div>
+            <input type="hidden" id="ratingValue" value="5">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reviewText">Review Comments</label>
+            <textarea id="reviewText" class="form-textarea" rows="3" placeholder="Share your experience with material quality, prompt communication, and pickup timing..."></textarea>
+          </div>
+
+          <button type="submit" id="submitReviewBtn" class="btn btn-primary btn-block btn-lg">
+            Submit Rating & Update Trust
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentOrder = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const orderId = Utils.getUrlParam('id');
+      if (!orderId) {
+        window.location.href = 'orders.html';
+        return;
+      }
+      loadOrderDetails(orderId);
+
+      // Star rating picker
+      const stars = document.querySelectorAll('.star-pick');
+      stars.forEach(s => {
+        s.addEventListener('click', () => {
+          const val = parseInt(s.getAttribute('data-val'));
+          document.getElementById('ratingValue').value = val;
+          stars.forEach(st => {
+            const v = parseInt(st.getAttribute('data-val'));
+            st.style.color = v <= val ? '#f59e0b' : '#cbd5e1';
+          });
+        });
+      });
+
+      document.getElementById('closeReviewModal').addEventListener('click', () => {
+        document.getElementById('reviewModal').classList.remove('active');
+      });
+
+      document.getElementById('submitReviewForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitReviewBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+
+        const payload = {
+          to_user_id: document.getElementById('revToUserId').value,
+          order_id: document.getElementById('revOrderId').value,
+          rating: parseInt(document.getElementById('ratingValue').value),
+          review_text: document.getElementById('reviewText').value.trim()
+        };
+
+        try {
+          const res = await API.post('/reviews', payload);
+          Utils.showToast(res.message, 'success');
+          document.getElementById('reviewModal').classList.remove('active');
+          loadOrderDetails(orderId);
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Rating & Update Trust';
+        }
+      });
+    });
+
+    async function loadOrderDetails(id) {
+      const box = document.getElementById('orderDetailsBox');
+      try {
+        const res = await API.get(`/orders/${id}`);
+        if (!res.success) throw new Error(res.message);
+
+        currentOrder = res.data;
+        const ord = currentOrder;
+        const user = Auth.getUser();
+        const isSeller = user && user.user_id === ord.seller_id;
+        const isBuyer = user && user.user_id === ord.buyer_user_id;
+
+        // Stepper state
+        const s = ord.order_status;
+        const isPlaced = true;
+        const isConfirmed = ['CONFIRMED', 'COMPLETED'].includes(s);
+        const isCompleted = s === 'COMPLETED';
+
+        box.innerHTML = `
+          <!-- Order Header -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-body">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                <div>
+                  <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">CONFIRMED ORDER</div>
+                  <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--text-main);">Order #${ord.order_id}</h1>
+                  <div style="color: var(--text-muted); font-size: 0.88rem;">Placed on ${Utils.formatDateTime(ord.order_date)}</div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                  ${ord.receipt_id ? `
+                    <a href="receipts.html?id=${ord.receipt_id}" class="btn btn-outline">
+                      🧾 View Receipt (${ord.receipt_number})
+                    </a>
+                  ` : ''}
+
+                  ${!isCompleted && (isSeller || isBuyer) ? `
+                    <button onclick="markOrderCompleted(${ord.order_id})" class="btn btn-success">
+                      ✓ Mark Order Completed
+                    </button>
+                  ` : ''}
+
+                  <button onclick="openReviewModal()" class="btn btn-secondary">
+                    ⭐ Leave Trade Review
+                  </button>
+                </div>
+              </div>
+
+              <!-- Stepper -->
+              <div class="order-stepper">
+                <div class="step-point ${isPlaced ? 'done' : ''}">
+                  <div class="step-circle">1</div>
+                  <div style="font-weight: 600; font-size: 0.85rem;">Offer Accepted</div>
+                </div>
+                <div class="step-point ${isConfirmed ? 'done' : ''}">
+                  <div class="step-circle">2</div>
+                  <div style="font-weight: 600; font-size: 0.85rem;">Order Confirmed</div>
+                </div>
+                <div class="step-point ${isCompleted ? 'done' : ''}">
+                  <div class="step-circle">3</div>
+                  <div style="font-weight: 600; font-size: 0.85rem;">Fulfillment Completed</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Counterparty & Payment Summary Grid -->
+          <div class="form-row" style="margin-bottom: 24px;">
+            <div class="card">
+              <div class="card-header"><h3 class="card-title" style="font-size: 1rem;">Buyer Details</h3></div>
+              <div class="card-body" style="font-size: 0.9rem; line-height: 1.7;">
+                <div><strong>${ord.buyer_name}</strong></div>
+                <div>📞 ${ord.buyer_phone}</div>
+                <div>✉️ ${ord.buyer_email}</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3 class="card-title" style="font-size: 1rem;">Seller Details</h3></div>
+              <div class="card-body" style="font-size: 0.9rem; line-height: 1.7;">
+                <div><strong>${ord.seller_name}</strong></div>
+                <div>📞 ${ord.seller_phone}</div>
+                <div>✉️ ${ord.seller_email}</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3 class="card-title" style="font-size: 1rem;">Payment Information</h3></div>
+              <div class="card-body" style="font-size: 0.9rem; line-height: 1.7;">
+                <div>Mode: <strong>${ord.payment_mode || 'UPI'}</strong></div>
+                <div>Status: <span class="badge ${ord.payment_status === 'PAID' ? 'badge-success' : 'badge-warning'}">${ord.payment_status}</span></div>
+                <div>Total Paid: <strong style="font-size: 1.15rem; color: var(--primary);">${Utils.formatCurrency(ord.total_amount)}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Items Table -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-header">
+              <h2 class="card-title" style="font-size: 1.15rem;">Itemized Surplus Materials</h2>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Item / Material</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>Ordered Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(ord.items || []).map(item => `
+                    <tr>
+                      <td>
+                        <a href="material-details.html?id=${item.material_id}" style="font-weight: 700;">
+                          ${item.material_name}
+                        </a>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">${item.unit}</div>
+                      </td>
+                      <td>${item.category_name}</td>
+                      <td>${item.city ? `${item.city}, ${item.state}` : 'On Site'}</td>
+                      <td><strong>${parseFloat(item.quantity)} ${item.unit}</strong></td>
+                      <td>${Utils.formatCurrency(item.unit_price)}</td>
+                      <td><strong style="color: var(--primary);">${Utils.formatCurrency(item.subtotal)}</strong></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot>
+                  <tr style="background: var(--bg-subtle);">
+                    <td colspan="5" style="text-align: right; font-weight: 700;">Total Amount:</td>
+                    <td style="font-size: 1.15rem; font-weight: 800; color: var(--primary);">${Utils.formatCurrency(ord.total_amount)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Order Reviews -->
+          ${ord.reviews && ord.reviews.length > 0 ? `
+            <div class="card">
+              <div class="card-header"><h3 class="card-title" style="font-size: 1rem;">Order Reviews & Feedback</h3></div>
+              <div class="card-body">
+                ${ord.reviews.map(r => `
+                  <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border-light);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <strong>${r.reviewer_name}</strong>
+                      ${Utils.renderStars(r.rating)}
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">${r.review_text || 'No comment.'}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        `;
+
+      } catch (err) {
+        console.error('Failed to load order:', err);
+        box.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+
+    async function markOrderCompleted(orderId) {
+      if (!confirm('Mark this surplus material order as COMPLETED? This confirms successful pickup/delivery.')) return;
+
+      try {
+        const res = await API.patch(`/orders/${orderId}/status`, {
+          order_status: 'COMPLETED',
+          payment_status: 'PAID'
+        });
+        Utils.showToast(res.message, 'success');
+        loadOrderDetails(orderId);
+      } catch (err) {
+        Utils.showToast(err.message, 'error');
+      }
+    }
+
+    function openReviewModal() {
+      if (!currentOrder) return;
+      const user = Auth.getUser();
+      const otherUserId = user.user_id === currentOrder.seller_id ? currentOrder.buyer_user_id : currentOrder.seller_id;
+
+      document.getElementById('revToUserId').value = otherUserId;
+      document.getElementById('revOrderId').value = currentOrder.order_id;
+      document.getElementById('reviewModal').classList.add('active');
+    }
+  </script>
+</body>
+</html>

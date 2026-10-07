@@ -1,0 +1,112 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace Reviews | Construction Surplus</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .review-card-item {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Marketplace Ratings & Reviews</h1>
+          <p class="page-subtitle">Verified feedback from buyers and sellers across India</p>
+        </div>
+        <a href="orders.html" class="btn btn-primary">Review a Completed Order</a>
+      </div>
+
+      <div id="reviewsListContainer" style="max-width: 800px; margin: 0 auto;">
+        <div class="loading-container"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAllReviews();
+    });
+
+    async function loadAllReviews() {
+      const container = document.getElementById('reviewsListContainer');
+      try {
+        const res = await API.get('/reviews');
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">⭐</div>
+              <div class="empty-title">No Reviews Yet</div>
+              <div class="empty-desc">Completed order transactions allow buyers and sellers to review each other.</div>
+              <a href="orders.html" class="btn btn-primary btn-sm">View Orders</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = res.data.map(r => `
+          <div class="review-card-item">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <div>
+                <strong style="font-size: 1.05rem;">${r.reviewer_name}</strong>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">(${r.reviewer_role}) reviewed </span>
+                <strong style="font-size: 1.05rem; color: var(--primary);">${r.reviewed_name}</strong>
+              </div>
+              <div>${Utils.renderStars(r.rating)}</div>
+            </div>
+
+            <p style="font-size: 0.95rem; line-height: 1.5; color: var(--text-main); margin-bottom: 12px;">
+              "${r.review_text || 'Transaction completed smoothly with good material quality.'}"
+            </p>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--text-muted); border-top: 1px solid var(--border-light); padding-top: 8px;">
+              <span>Order Reference: #${r.order_id} (${Utils.formatCurrency(r.total_amount)})</span>
+              <span>${Utils.formatDate(r.created_at)}</span>
+            </div>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

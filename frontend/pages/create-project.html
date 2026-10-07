@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Construction Project | Construction Surplus</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .form-shell {
+      max-width: 680px;
+      margin: 20px auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="form-shell">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">Register Construction Project</h1>
+              <p class="card-subtitle">Organize material needs and partner with registered builders</p>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <form id="createProjectForm">
+              
+              <div class="form-group">
+                <label class="form-label" for="projName">Project Name / Title <span class="req">*</span></label>
+                <input type="text" id="projName" class="form-input" placeholder="e.g. Pune Metro Commercial Tower or Villa Renovation" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="projDesc">Project Overview & Scope</label>
+                <textarea id="projDesc" class="form-textarea" rows="3" placeholder="Describe the building structure, phases, and total estimated duration..."></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="projType">Project Type <span class="req">*</span></label>
+                  <select id="projType" class="form-select" required>
+                    <option value="RESIDENTIAL">Residential Construction</option>
+                    <option value="COMMERCIAL">Commercial Complex</option>
+                    <option value="INDUSTRIAL">Industrial Warehouse / Plant</option>
+                    <option value="RENOVATION">Renovation & Interior Fitout</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="projBuilder">Assign Builder (Optional)</label>
+                  <select id="projBuilder" class="form-select">
+                    <option value="">No Builder (Self-Managed)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="projStartDate">Start Date</label>
+                  <input type="date" id="projStartDate" class="form-input">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="projEndDate">Expected Completion Date</label>
+                  <input type="date" id="projEndDate" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="projBudget">Estimated Budget (in ₹)</label>
+                  <input type="number" id="projBudget" class="form-input" placeholder="e.g. 5000000" min="0">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="projStatus">Current Status</label>
+                  <select id="projStatus" class="form-select">
+                    <option value="PLANNED">Planned (Pre-construction)</option>
+                    <option value="IN_PROGRESS">In Progress (Active Work)</option>
+                    <option value="COMPLETED">Completed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-top: 24px;">
+                <button type="submit" id="submitProjBtn" class="btn btn-primary btn-block btn-lg">
+                  Create Project Record
+                </button>
+              </div>
+
+                <!-- Floorplan Generator Section -->
+                <div class="floorplan-section" style="margin-top: 32px; padding: 16px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9;">
+                  <h3>AI Floor Plan Generator</h3>
+                  <div class="form-group">
+                    <label class="form-label" for="plotArea">Plot Area (sq m)</label>
+                    <input type="number" id="plotArea" class="form-input" placeholder="e.g. 500" min="0">
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label" for="plotWidth">Plot Width (m)</label>
+                      <input type="number" id="plotWidth" class="form-input" placeholder="e.g. 20" min="0">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="plotLength">Plot Length (m)</label>
+                      <input type="number" id="plotLength" class="form-input" placeholder="e.g. 30" min="0">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="buildingType">Building Type</label>
+                    <select id="buildingType" class="form-select">
+                      <option value="RESIDENTIAL">Residential</option>
+                      <option value="COMMERCIAL">Commercial</option>
+                      <option value="MIXED">Mixed Use</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="floors">Number of Floors</label>
+                    <input type="number" id="floors" class="form-input" min="1" value="1">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="additionalRequirements">Additional Requirements</label>
+                    <textarea id="additionalRequirements" class="form-input" rows="3" placeholder="Any special requests…"></textarea>
+                  </div>
+                  <button type="button" id="generateFloorplanBtn" class="btn btn-secondary btn-block btn-lg">Generate Floor Plan</button>
+                  <div id="floorplanResult" style="margin-top:20px; text-align:center;"></div>
+                </div>
+
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script src="../js/floorplan.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!Auth.requireLogin()) return;
+
+      loadBuilders();
+
+      document.getElementById('createProjectForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitProjBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating project...';
+
+        const payload = {
+          project_name: document.getElementById('projName').value.trim(),
+          description: document.getElementById('projDesc').value.trim(),
+          project_type: document.getElementById('projType').value,
+          builder_id: document.getElementById('projBuilder').value || null,
+          start_date: document.getElementById('projStartDate').value || null,
+          expected_end_date: document.getElementById('projEndDate').value || null,
+          budget: document.getElementById('projBudget').value ? parseFloat(document.getElementById('projBudget').value) : null,
+          status: document.getElementById('projStatus').value
+        };
+
+        try {
+          const res = await API.post('/projects', payload);
+          Utils.showToast(res.message || 'Project created successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = `project-details.html?id=${res.project_id}`;
+          }, 600);
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create Project Record';
+        }
+      });
+    });
+
+    async function loadBuilders() {
+      try {
+        const res = await API.get('/builders');
+        if (res.success && res.data) {
+          const select = document.getElementById('projBuilder');
+          select.innerHTML = '<option value="">No Builder (Self-Managed)</option>' +
+            res.data.map(b => `<option value="${b.builder_id}">${b.full_name} (${b.company_name || 'Builder'})</option>`).join('');
+        }
+      } catch (err) {
+        console.error('Failed to load builders:', err);
+      }
+    }
+  </script>
+</body>
+</html>

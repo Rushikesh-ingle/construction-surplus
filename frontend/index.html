@@ -1,0 +1,482 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Construction Surplus Marketplace — Buy & Sell Unused Materials</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+   
+  /* ================= HERO SECTION ================= */
+
+  .hero-section {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    padding: 64px 0 80px;
+    min-height: 500px;
+  }
+
+  /* ================= CONTINUOUS HERO SLIDER ================= */
+
+  .hero-slider {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .hero-slider-track {
+    display: flex;
+    width: 500%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    animation: heroContinuousSlide 24s linear infinite;
+    will-change: transform;
+  }
+
+  .hero-slide {
+    flex: 0 0 20%;
+    width: 20%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    position: relative;
+
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+  }
+
+  .hero-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(23, 37, 84, 0.65);
+    pointer-events: none;
+  }
+
+  /* ================= HERO IMAGES ================= */
+
+  .hero-slide--1,
+  .hero-slide--5 {
+    background-image: url("./asset/Backgraund image for dashboard.png.png");
+  }
+
+  .hero-slide--2 {
+    background-image: url("./asset/watermark for hero section.png.png");
+  }
+
+  .hero-slide--3 {
+    background-image: url("./asset/image for slidebar 3.jpg");
+  }
+
+  .hero-slide--4 {
+    background-image: url("./asset/image for sidebar 4.webp");
+  }
+
+  /* ================= RIGHT TO LEFT LOOP ================= */
+
+ @keyframes heroContinuousSlide {
+
+    /* Image 1 - HOLD */
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+
+    18% {
+        transform: translate3d(0, 0, 0);
+    }
+
+    /* FAST CHANGE */
+    22% {
+        transform: translate3d(-20%, 0, 0);
+    }
+
+    /* Image 2 - HOLD */
+    40% {
+        transform: translate3d(-20%, 0, 0);
+    }
+
+    /* FAST CHANGE */
+    44% {
+        transform: translate3d(-40%, 0, 0);
+    }
+
+    /* Image 3 - HOLD */
+    62% {
+        transform: translate3d(-40%, 0, 0);
+    }
+
+    /* FAST CHANGE */
+    66% {
+        transform: translate3d(-60%, 0, 0);
+    }
+
+    /* Image 4 - HOLD */
+    84% {
+        transform: translate3d(-60%, 0, 0);
+    }
+
+    /* FAST CHANGE */
+    88% {
+        transform: translate3d(-80%, 0, 0);
+    }
+
+    /* Image 1 - HOLD */
+    100% {
+        transform: translate3d(-80%, 0, 0);
+    }
+}
+  /* ================= CONTENT ABOVE SLIDER ================= */
+
+  .hero-section .app-container {
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-content {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .hero-kicker {
+      display: inline-block;
+      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-full);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      color: #93c5fd;
+    }
+    .hero-title {
+      font-size: 2.8rem;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 18px;
+      letter-spacing: -1px;
+    }
+    .hero-title span {
+      color: #60a5fa;
+    }
+    .hero-subtitle {
+      font-size: 1.15rem;
+      color: #cbd5e1;
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+    .search-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+      color: var(--text-main);
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1.5fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+    .category-chips {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    .category-chip {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      font-weight: 600;
+      transition: all var(--transition-fast);
+      box-shadow: var(--shadow-sm);
+    }
+    .category-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      transform: translateY(-2px);
+    }
+    .section-title-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 24px;
+    }
+    .features-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      margin-top: 40px;
+    }
+    .feature-card {
+      background: #ffffff;
+      padding: 28px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .feature-num {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .cta-banner {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+      color: white;
+      border-radius: var(--radius-lg);
+      padding: 48px 36px;
+      margin-top: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero-section">
+
+      <!-- Continuous right-to-left image slider -->
+      <div class="hero-slider">
+        <div class="hero-slider-track">
+
+          <div class="hero-slide hero-slide--1"></div>
+          <div class="hero-slide hero-slide--2"></div>
+          <div class="hero-slide hero-slide--3"></div>
+          <div class="hero-slide hero-slide--4"></div>
+
+          <!-- Duplicate first image for seamless loop -->
+          <div class="hero-slide hero-slide--5"></div>
+
+        </div>
+      </div>
+
+      <div class="app-container">
+        <div class="hero-content">
+          <span class="hero-kicker">CONSTRUCTION MATERIAL SURPLUS PLATFORM</span>
+          <h1 class="hero-title">Build Smarter.<br><span>Turn Surplus Into Value.</span></h1>
+          <p class="hero-subtitle">Connect with verified builders, contractors, and engineers to buy and sell surplus construction materials at competitive prices.</p>
+          
+          <div class="hero-actions">
+            <a href="pages/materials.html" class="btn btn-primary btn-lg" style="background: #ffffff; color: var(--primary); border: none;">Explore Marketplace</a>
+            <a href="pages/sell-material.html" class="btn btn-outline btn-lg" style="color: #ffffff; border-color: rgba(255,255,255,0.4);">List Surplus Materials</a>
+          </div>
+
+          <!-- Live Search Bar -->
+          <div class="search-card">
+            <input type="text" id="homeSearchInput" class="form-input" placeholder="Search cement, steel, tiles, sand...">
+            <select id="homeCategorySelect" class="form-select">
+              <option value="">All Categories</option>
+            </select>
+            <input type="text" id="homeCityInput" class="form-input" placeholder="City (e.g. Pune)">
+            <button id="homeSearchBtn" class="btn btn-primary" type="button" style="height: 100%;">Search</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Container -->
+    <div class="app-container" style="padding-top: 48px; padding-bottom: 64px;">
+      
+      <!-- Browse by Categories -->
+      <section style="margin-bottom: 56px;">
+        <div class="section-title-wrap">
+          <div>
+            <span class="badge badge-primary" style="margin-bottom: 6px;">CATEGORIES</span>
+            <h2 class="page-title" style="font-size: 1.6rem;">Browse By Material Category</h2>
+          </div>
+          <a href="pages/materials.html" style="font-weight: 600;">View all materials &rarr;</a>
+        </div>
+
+        <div id="homeCategoriesContainer" class="category-chips">
+          <div class="spinner"></div>
+        </div>
+      </section>
+
+      <!-- Featured Surplus Materials -->
+      <section style="margin-bottom: 56px;">
+        <div class="section-title-wrap">
+          <div>
+            <span class="badge badge-success" style="margin-bottom: 6px;">SURPLUS LISTINGS</span>
+            <h2 class="page-title" style="font-size: 1.6rem;">Available Surplus Materials</h2>
+          </div>
+          <a href="pages/materials.html" style="font-weight: 600;">View Marketplace Catalog &rarr;</a>
+        </div>
+
+        <div id="homeMaterialsContainer" class="materials-grid">
+          <div class="loading-container"><div class="spinner"></div></div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section style="margin-bottom: 56px;">
+        <div style="text-align: center; max-width: 600px; margin: 0 auto 32px auto;">
+          <span class="badge badge-primary">SIMPLE 3-STEP PROCESS</span>
+          <h2 class="page-title" style="font-size: 1.6rem; margin-top: 8px;">How ConstructionSurplus Works</h2>
+          <p style="color: var(--text-muted); margin-top: 6px;">Safe, transparent marketplace built for the Indian construction ecosystem.</p>
+        </div>
+
+        <div class="features-row">
+          <div class="feature-card">
+            <div class="feature-num">01</div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;">Discover Surplus Stock</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Browse surplus cement, steel rods, bricks, and tiles listed by active sites and builders in your city.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-num">02</div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;">Make Offers & Negotiate</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Propose your price and quantity. Sellers can accept, counter-offer, or chat directly to finalize details.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-num">03</div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;">Order & Build Trust</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Confirm orders, generate itemized receipts, and leave verified ratings that build your platform Trust Score.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Call to Action Banner -->
+      <div class="cta-banner">
+        <div>
+          <h3 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 8px;">Have Leftover Construction Materials?</h3>
+          <p style="opacity: 0.9; max-width: 540px; font-size: 0.95rem;">Don't let unused bricks, steel, or tiles go to waste. List them in minutes and sell to local projects.</p>
+        </div>
+        <div>
+          <a href="pages/sell-material.html" class="btn btn-lg" style="background: #ffffff; color: var(--primary); font-weight: 700; border: none;">List Your Material Today</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      loadHomeCategories();
+      loadHomeMaterials();
+
+      // Home Search Button
+      document.getElementById('homeSearchBtn').addEventListener('click', () => {
+        const query = document.getElementById('homeSearchInput').value.trim();
+        const cat = document.getElementById('homeCategorySelect').value;
+        const city = document.getElementById('homeCityInput').value.trim();
+
+        const params = new URLSearchParams();
+        if (query) params.set('search', query);
+        if (cat) params.set('category_id', cat);
+        if (city) params.set('city', city);
+
+        window.location.href = `pages/materials.html?${params.toString()}`;
+      });
+    });
+
+    async function loadHomeCategories() {
+      try {
+        const res = await API.get('/categories');
+        const select = document.getElementById('homeCategorySelect');
+        const container = document.getElementById('homeCategoriesContainer');
+
+        if (res.success && res.data.length > 0) {
+          select.innerHTML = '<option value="">All Categories</option>' +
+            res.data.map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join('');
+
+          container.innerHTML = res.data.map(c => `
+            <a href="pages/materials.html?category_id=${c.category_id}" class="category-chip">
+              <span>🏗️</span>
+              <div>
+                <div>${c.category_name}</div>
+                <small style="color: var(--text-muted); font-size: 0.75rem;">${c.material_count || 0} listings</small>
+              </div>
+            </a>
+          `).join('');
+        }
+      } catch (err) {
+        console.error('Failed to load categories:', err);
+      }
+    }
+
+    async function loadHomeMaterials() {
+      try {
+        const res = await API.get('/materials', { status: 'AVAILABLE' });
+        const container = document.getElementById('homeMaterialsContainer');
+
+        if (!res.success || res.data.length === 0) {
+          container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;"><div class="empty-icon">📦</div><div class="empty-title">No Surplus Materials Listed Yet</div></div>';
+          return;
+        }
+
+        container.innerHTML = res.data.slice(0, 6).map(m => `
+          <div class="material-card">
+            <div class="material-card-top">
+              <span class="badge badge-primary">${m.category_name}</span>
+              <span class="badge badge-neutral">${m.condition_type || 'GOOD'}</span>
+            </div>
+            <div class="material-card-body">
+              <h3 class="material-card-title">${m.material_name}</h3>
+              <p class="material-card-desc">${m.description || 'Surplus construction stock available for purchase.'}</p>
+              
+              <div class="material-meta-row">
+                <span>📍 ${m.city || 'Pune'}, ${m.state || 'MH'}</span>
+                <span>Stock: <strong>${parseFloat(m.quantity)} ${m.unit || 'units'}</strong></span>
+              </div>
+              <div class="material-meta-row">
+                <span>👤 ${m.seller_name}</span>
+                <span>⭐ ${(parseFloat(m.seller_trust_score) / 20).toFixed(1)}</span>
+              </div>
+
+              <div class="material-price-box">
+                <div>
+                  <div class="material-price">${Utils.formatCurrency(m.price)}</div>
+                  <small style="color: var(--text-muted);">per ${m.unit || 'unit'}</small>
+                </div>
+                ${m.is_negotiable ? '<span class="badge badge-info">Negotiable</span>' : ''}
+              </div>
+            </div>
+            <div class="material-card-footer">
+              <a href="pages/material-details.html?id=${m.material_id}" class="btn btn-primary btn-block btn-sm">View Details & Offer</a>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load materials:', err);
+      }
+    }
+  </script>
+</body>
+</html>

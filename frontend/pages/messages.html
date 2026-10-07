@@ -1,0 +1,372 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages & Discussions | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .chat-layout {
+      display: flex;
+      height: calc(100vh - var(--header-height) - 100px);
+      min-height: 520px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .chat-sidebar {
+      width: 320px;
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-subtle);
+    }
+    .chat-threads {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .chat-thread-item {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-light);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .chat-thread-item:hover, .chat-thread-item.active {
+      background: #ffffff;
+    }
+    .chat-thread-item.active {
+      border-left: 4px solid var(--primary);
+    }
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+    }
+    .chat-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f8fafc;
+    }
+    .message-bubble {
+      max-width: 65%;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      position: relative;
+    }
+    .message-bubble.outgoing {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
+    }
+    .message-bubble.incoming {
+      align-self: flex-start;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-bottom-left-radius: 2px;
+    }
+    .msg-time {
+      font-size: 0.72rem;
+      margin-top: 4px;
+      opacity: 0.75;
+      text-align: right;
+    }
+    .chat-input-bar {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content" style="padding-bottom: 24px;">
+    <div class="app-container">
+      
+      <div class="page-header" style="margin-bottom: 16px;">
+        <div>
+          <h1 class="page-title" style="font-size: 1.5rem;">Marketplace Messages & Negotiation</h1>
+          <p class="page-subtitle">Communicate directly with buyers, site engineers, and surplus sellers</p>
+        </div>
+      </div>
+
+      <div class="chat-layout">
+        
+        <!-- Left Sidebar: Conversations -->
+        <aside class="chat-sidebar">
+          <div style="padding: 14px 18px; border-bottom: 1px solid var(--border-color); background: #ffffff;">
+            <strong style="font-size: 0.95rem;">Conversations</strong>
+          </div>
+          <div class="chat-threads" id="threadsContainer">
+            <div class="loading-container"><div class="spinner"></div></div>
+          </div>
+        </aside>
+
+        <!-- Right: Message Thread -->
+        <section class="chat-main" id="chatMainPane">
+          <div class="empty-state" style="margin: auto; border: none;">
+            <div class="empty-icon">💬</div>
+            <div class="empty-title">Select a Conversation</div>
+            <div class="empty-desc">Choose a trade partner on the left or start messaging directly from any surplus listing or project.</div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let activePartnerId = null;
+    let activeProjectTag = null;
+    let pollInterval = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!Auth.requireLogin()) return;
+
+      const user = Auth.getUser();
+      const recipientParam = Utils.getUrlParam('recipient');
+      const projectParam = Utils.getUrlParam('project_id');
+
+      if (projectParam) activeProjectTag = projectParam;
+
+      await loadThreads();
+
+      if (recipientParam) {
+        selectPartner(recipientParam);
+      }
+
+      // Auto poll every 4 seconds
+      pollInterval = setInterval(() => {
+        if (activePartnerId) {
+          loadMessages(activePartnerId, true);
+        }
+      }, 4000);
+    });
+
+    async function loadThreads() {
+      const user = Auth.getUser();
+      const container = document.getElementById('threadsContainer');
+
+      try {
+        const res = await API.get(`/messages/user/${user.user_id}`);
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          container.innerHTML = `
+            <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 0.88rem;">
+              No conversations yet.<br>Contact a seller on any material listing to initiate discussion.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = res.data.map(t => `
+          <div class="chat-thread-item ${activePartnerId == t.partner_id ? 'active' : ''}" onclick="selectPartner(${t.partner_id})">
+            <div class="user-avatar" style="flex-shrink: 0;">
+              ${t.partner_name ? t.partner_name.charAt(0).toUpperCase() : 'U'}
+            </div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <strong style="font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  ${t.partner_name}
+                </strong>
+                <span style="font-size: 0.72rem; color: var(--text-light);">
+                  ${Utils.formatDate(t.last_message_time)}
+                </span>
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">
+                ${t.last_message_text || 'Start conversation...'}
+              </div>
+            </div>
+            ${t.unread_count > 0 ? `
+              <span class="badge badge-primary" style="border-radius: var(--radius-full); padding: 2px 6px;">
+                ${t.unread_count}
+              </span>
+            ` : ''}
+          </div>
+        `).join('');
+
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 16px; color: var(--danger); font-size: 0.85rem;">${err.message}</div>`;
+      }
+    }
+
+    async function selectPartner(partnerId) {
+      activePartnerId = partnerId;
+
+      // Update sidebar active styling
+      document.querySelectorAll('.chat-thread-item').forEach(item => item.classList.remove('active'));
+
+      // Fetch partner info
+      try {
+        const userRes = await API.get(`/users/${partnerId}`);
+        const partner = userRes.data;
+
+        // Fetch user projects for tagging
+        const projectsRes = await API.get('/projects');
+        const projects = projectsRes.success ? projectsRes.data : [];
+
+        const main = document.getElementById('chatMainPane');
+        main.innerHTML = `
+          <div class="chat-header">
+            <div>
+              <strong style="font-size: 1.05rem;">${partner.full_name}</strong>
+              <span class="badge badge-neutral" style="margin-left: 6px;">${partner.user_type}</span>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">${partner.company_name || partner.email}</div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="chatProjectSelect" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Link Project:</label>
+              <select id="chatProjectSelect" class="form-select" style="width: auto; padding: 4px 8px; font-size: 0.82rem;">
+                <option value="">No Project Tag</option>
+                ${projects.map(p => `
+                  <option value="${p.project_id}" ${activeProjectTag == p.project_id ? 'selected' : ''}>
+                    ${p.project_name}
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="messagesListPane">
+            <div class="loading-container"><div class="spinner"></div></div>
+          </div>
+
+          <form class="chat-input-bar" id="chatSendForm">
+            <input type="text" id="chatInputText" class="form-input" placeholder="Type your message or negotiate terms..." autocomplete="off" required>
+            <button type="submit" id="chatSendBtn" class="btn btn-primary" style="padding: 10px 20px;">
+              Send &rarr;
+            </button>
+          </form>
+        `;
+
+        document.getElementById('chatSendForm').addEventListener('submit', sendMessage);
+        document.getElementById('chatProjectSelect').addEventListener('change', (e) => {
+          activeProjectTag = e.target.value || null;
+        });
+
+        // Mark unread as read
+        API.post('/messages/mark-thread-read', { sender_id: partnerId });
+
+        loadMessages(partnerId, false);
+
+      } catch (err) {
+        console.error('Failed to select partner:', err);
+      }
+    }
+
+    async function loadMessages(partnerId, isPolling = false) {
+      const pane = document.getElementById('messagesListPane');
+      if (!pane) return;
+
+      try {
+        const res = await API.get('/messages', { other_user_id: partnerId });
+        if (!res.success) return;
+
+        const currentUserId = Auth.getUser().user_id;
+
+        if (res.data.length === 0) {
+          pane.innerHTML = '<div style="margin: auto; color: var(--text-muted); font-size: 0.88rem;">No messages exchanged yet. Send a greeting to start!</div>';
+          return;
+        }
+
+        const wasScrolledToBottom = pane.scrollHeight - pane.scrollTop <= pane.clientHeight + 50;
+
+        pane.innerHTML = res.data.map(m => {
+          const isOutgoing = m.sender_id === currentUserId;
+          return `
+            <div class="message-bubble ${isOutgoing ? 'outgoing' : 'incoming'}">
+              ${m.project_name ? `
+                <div style="font-size: 0.72rem; font-weight: 700; margin-bottom: 2px; opacity: 0.85;">
+                  🏗️ ${m.project_name}
+                </div>
+              ` : ''}
+              <div>${m.message_text}</div>
+              <div class="msg-time">${Utils.formatDateTime(m.sent_at)}</div>
+            </div>
+          `;
+        }).join('');
+
+        if (!isPolling || wasScrolledToBottom) {
+          pane.scrollTop = pane.scrollHeight;
+        }
+
+      } catch (err) {
+        console.error('Failed to load messages:', err);
+      }
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInputText');
+      const text = input.value.trim();
+      if (!text || !activePartnerId) return;
+
+      input.value = '';
+
+      try {
+        const prjSelect = document.getElementById('chatProjectSelect');
+        const prjId = prjSelect ? prjSelect.value : null;
+
+        await API.post('/messages', {
+          receiver_id: activePartnerId,
+          project_id: prjId || null,
+          message_text: text
+        });
+
+        loadMessages(activePartnerId, false);
+        loadThreads();
+      } catch (err) {
+        Utils.showToast('Failed to send message: ' + err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

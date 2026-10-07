@@ -1,0 +1,367 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+
+   .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+   .welcome-card {
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.64) 0%,
+        rgba(239, 246, 255, 0.64) 100%
+    );
+
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+    .trust-pill {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.64) 0%,
+        rgba(239, 246, 255, 0.64) 100%
+    );
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-full);
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .quick-actions-bar {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.60) 0%,
+        rgba(239, 246, 255, 0.60) 100%
+    );
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .dashboard-grid {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.64) 0%,
+        rgba(239, 246, 255, 0.64) 100%
+    );
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 1024px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <!-- Welcome Header -->
+      <div class="welcome-card">
+        <div>
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+            <h1 class="page-title" id="dashUserName">Loading Dashboard...</h1>
+            <span class="badge badge-primary" id="dashUserRole">ROLE</span>
+          </div>
+          <p class="page-subtitle" id="dashUserEmail">Connecting your construction surplus activities</p>
+        </div>
+
+        <div class="trust-pill">
+          <div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Trust Score</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary);" id="dashTrustScore">--/100</div>
+          </div>
+          <a href="trust-score.html" class="btn btn-outline btn-sm">Score Logs &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📦</div>
+          <div>
+            <div class="stat-value" id="statMaterials">0</div>
+            <div class="stat-label">Active Listed Materials</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🏷️</div>
+          <div>
+            <div class="stat-value" id="statOffers">0</div>
+            <div class="stat-label">Pending Inbound Offers</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🚚</div>
+          <div>
+            <div class="stat-value" id="statOrders">0</div>
+            <div class="stat-label">Active Orders</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">💬</div>
+          <div>
+            <div class="stat-value" id="statMessages">0</div>
+            <div class="stat-label">Unread Messages</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Shortcuts -->
+      <div class="quick-actions-bar">
+        <a href="sell-material.html" class="btn btn-primary">➕ List Surplus Material</a>
+        <a href="materials.html" class="btn btn-secondary">🔍 Browse Materials</a>
+        <a href="offers.html" class="btn btn-secondary">🏷️ View All Offers</a>
+        <a href="create-project.html" class="btn btn-secondary">🏗️ New Project</a>
+        <a href="messages.html" class="btn btn-secondary">💬 Open Inbox</a>
+      </div>
+
+      <!-- Dashboard Main Content Grid -->
+      <div class="dashboard-grid">
+        
+        <!-- Left Column: Recent Offers & Orders -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          
+          <!-- Recent Received Offers -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Recent Inbound Offers</h2>
+                <div class="card-subtitle">Offers submitted by buyers on your materials</div>
+              </div>
+              <a href="offers.html" class="btn btn-outline btn-sm">Manage Offers</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <div id="dashOffersContainer">
+                <div class="loading-container"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Orders -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Recent Orders & Transactions</h2>
+                <div class="card-subtitle">Confirmed purchases and sales</div>
+              </div>
+              <a href="orders.html" class="btn btn-outline btn-sm">View All Orders</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <div id="dashOrdersContainer">
+                <div class="loading-container"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: My Materials & Profile Shortcut -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          
+          <!-- My Materials Shortcut -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">My Surplus Listings</h2>
+              <a href="sell-material.html" class="btn btn-primary btn-sm">+ Add New</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <div id="dashMaterialsContainer">
+                <div class="loading-container"><div class="spinner"></div></div>
+              </div>
+            </div>
+            <div class="card-footer" style="justify-content: center;">
+              <a href="materials.html?seller=me" id="viewMyListingsLink" style="font-size: 0.88rem; font-weight: 600;">View All My Listings &rarr;</a>
+            </div>
+          </div>
+
+          <!-- Business Profile Completion -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Business Profile</h2>
+              <a href="profile.html" class="btn btn-outline btn-sm">Edit</a>
+            </div>
+            <div class="card-body" id="dashProfileSummary">
+              <div class="loading-container"><div class="spinner"></div></div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!Auth.requireLogin()) return;
+
+      const user = Auth.getUser();
+      loadDashboard(user.user_id);
+    });
+
+    async function loadDashboard(userId) {
+      try {
+        const res = await API.get(`/dashboard/summary/${userId}`);
+        if (!res.success) throw new Error(res.message);
+
+        const data = res.data;
+        const u = data.user;
+        const s = data.stats;
+
+        document.getElementById('dashUserName').textContent = `Hello, ${u.full_name}!`;
+        document.getElementById('dashUserRole').textContent = u.user_type;
+        document.getElementById('dashUserEmail').textContent = `${u.email} • ${u.company_name || 'Individual Trader'}`;
+        document.getElementById('dashTrustScore').textContent = `${s.trust_score}/100`;
+
+        document.getElementById('statMaterials').textContent = s.materials_active;
+        document.getElementById('statOffers').textContent = s.offers_received_pending;
+        document.getElementById('statOrders').textContent = s.orders_active;
+        document.getElementById('statMessages').textContent = s.unread_messages;
+
+        document.getElementById('viewMyListingsLink').href = `materials.html?seller_id=${userId}`;
+
+        // Render Offers
+        const offersBox = document.getElementById('dashOffersContainer');
+        if (!data.recent_offers || data.recent_offers.length === 0) {
+          offersBox.innerHTML = '<div class="empty-state" style="border: none;"><div class="empty-icon">🏷️</div><div class="empty-title">No Pending Offers</div><div class="empty-desc">When buyers submit offers on your listed materials, they will appear here.</div></div>';
+        } else {
+          offersBox.innerHTML = `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Buyer</th>
+                  <th>Offered Price</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.recent_offers.map(o => `
+                  <tr>
+                    <td><strong>${o.material_name}</strong><br><small style="color: var(--text-muted);">${parseFloat(o.requested_quantity)} ${o.unit}</small></td>
+                    <td>${o.buyer_name}</td>
+                    <td><strong>${Utils.formatCurrency(o.offered_price)}</strong></td>
+                    <td>${Utils.renderStatusBadge(o.status)}</td>
+                    <td><a href="offers.html" class="btn btn-outline btn-sm">Review</a></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+
+        // Render Orders
+        const ordersBox = document.getElementById('dashOrdersContainer');
+        if (!data.recent_orders || data.recent_orders.length === 0) {
+          ordersBox.innerHTML = '<div class="empty-state" style="border: none;"><div class="empty-icon">🚚</div><div class="empty-title">No Orders Yet</div><div class="empty-desc">Accepted offers can be converted directly into orders and receipts.</div></div>';
+        } else {
+          ordersBox.innerHTML = `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Counterparty</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.recent_orders.map(ord => `
+                  <tr>
+                    <td><strong>#${ord.order_id}</strong><br><small style="color: var(--text-muted);">${Utils.formatDate(ord.order_date)}</small></td>
+                    <td>${ord.seller_id == userId ? `Buyer: ${ord.buyer_name}` : `Seller: ${ord.seller_name}`}</td>
+                    <td><strong>${Utils.formatCurrency(ord.total_amount)}</strong></td>
+                    <td>${Utils.renderStatusBadge(ord.order_status)}</td>
+                    <td><a href="order-details.html?id=${ord.order_id}" class="btn btn-secondary btn-sm">Details</a></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+
+        // Render Materials
+        const materialsBox = document.getElementById('dashMaterialsContainer');
+        if (!data.recent_materials || data.recent_materials.length === 0) {
+          materialsBox.innerHTML = '<div class="empty-state" style="border: none;"><div class="empty-icon">📦</div><div class="empty-title">No Surplus Listed</div><div class="empty-desc">Click below to list your leftover materials.</div></div>';
+        } else {
+          materialsBox.innerHTML = data.recent_materials.map(m => `
+            <div style="padding: 14px 20px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <a href="material-details.html?id=${m.material_id}" style="font-weight: 700; color: var(--text-main);">${m.material_name}</a>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                  ${m.category_name} • ${parseFloat(m.quantity)} ${m.unit} in ${m.city || 'Pune'}
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-weight: 700; color: var(--primary);">${Utils.formatCurrency(m.price)}</div>
+                ${Utils.renderStatusBadge(m.status)}
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Render Profile summary
+        const profileBox = document.getElementById('dashProfileSummary');
+        profileBox.innerHTML = `
+          <div style="font-size: 0.9rem; line-height: 1.8;">
+            <div><strong>Company:</strong> ${u.company_name || '<em style="color: var(--text-muted);">Not provided</em>'}</div>
+            <div><strong>GST No:</strong> ${u.gst_number || '<em style="color: var(--text-muted);">Unregistered</em>'}</div>
+            <div><strong>Location:</strong> ${u.city ? `${u.city}, ${u.state || ''}` : '<em style="color: var(--text-muted);">Location not set</em>'}</div>
+            <div><strong>Phone:</strong> ${u.phone}</div>
+          </div>
+        `;
+
+      } catch (err) {
+        console.error('Dashboard load failed:', err);
+        Utils.showToast('Failed to load dashboard data: ' + err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

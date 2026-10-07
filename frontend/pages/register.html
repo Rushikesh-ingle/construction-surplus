@@ -1,0 +1,239 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+
+.card {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.72),
+            rgba(255, 255, 255, 2)
+        ),
+        url("../asset/register\ card\ bg\ img.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border-radius: 18px;
+}
+
+
+.card {
+    background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+    .auth-wrapper {
+      max-width: 520px;
+      margin: 32px auto;
+    }
+    .role-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .role-card-opt {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      background: #ffffff;
+    }
+    .role-card-opt:hover {
+      border-color: var(--primary);
+    }
+    .role-card-opt.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .role-card-opt input {
+      display: none;
+    }
+
+
+    .site-footer {
+    background: rgba(22, 33, 58, 0.95);
+    color: #ffffff;
+}
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      <div class="auth-wrapper">
+        <div class="card">
+          <div class="card-header" style="text-align: center; display: block;">
+            <h1 class="card-title">Join the Marketplace</h1>
+            <p class="card-subtitle">Connect with surplus buyers and sellers across India</p>
+          </div>
+
+          <div class="card-body">
+            <div id="registerAlert" style="display: none; padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.88rem;"></div>
+
+            <form id="registerForm">
+              <div class="form-group">
+                <label class="form-label" for="regName">Full Name / Organization <span class="req">*</span></label>
+                <input type="text" id="regName" class="form-input" placeholder="e.g. Ramesh Kulkarni" required>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="regEmail">Email Address <span class="req">*</span></label>
+                  <input type="email" id="regEmail" class="form-input" placeholder="name@domain.com" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="regPhone">Phone Number <span class="req">*</span></label>
+                  <input type="tel" id="regPhone" class="form-input" placeholder="10-digit mobile" pattern="[0-9]{10}" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Primary Marketplace Role <span class="req">*</span></label>
+                <div class="role-cards-grid">
+                  <label class="role-card-opt selected" id="optCustomer">
+                    <input type="radio" name="user_type" value="CUSTOMER" checked>
+                    <div style="font-size: 1.3rem;">🛒</div>
+                    <div style="font-size: 0.85rem; margin-top: 4px;">Customer / Buyer</div>
+                  </label>
+                  <label class="role-card-opt" id="optBuilder">
+                    <input type="radio" name="user_type" value="BUILDER">
+                    <div style="font-size: 1.3rem;">🏗️</div>
+                    <div style="font-size: 0.85rem; margin-top: 4px;">Builder / Site</div>
+                  </label>
+                  <label class="role-card-opt" id="optEngineer">
+                    <input type="radio" name="user_type" value="ENGINEER">
+                    <div style="font-size: 1.3rem;">📐</div>
+                    <div style="font-size: 0.85rem; margin-top: 4px;">Civil Engineer</div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="regPass">Password <span class="req">*</span></label>
+                  <input type="password" id="regPass" class="form-input" placeholder="Min. 6 characters" minlength="6" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="regPassConfirm">Confirm Password <span class="req">*</span></label>
+                  <input type="password" id="regPassConfirm" class="form-input" placeholder="Repeat password" minlength="6" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-check">
+                  <input type="checkbox" required checked>
+                  <span>I agree to the marketplace terms, accurate material disclosure, and fair trading standards.</span>
+                </label>
+              </div>
+
+              <button type="submit" id="submitRegBtn" class="btn btn-primary btn-block btn-lg">
+                Create Free Account
+              </button>
+            </form>
+          </div>
+
+          <div class="card-footer" style="justify-content: center;">
+            <span style="font-size: 0.9rem; color: var(--text-muted);">Already registered?</span>
+            <a href="login.html" style="font-weight: 600;">Sign In</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    // Role selection styling
+    document.querySelectorAll('.role-card-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.role-card-opt').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+      });
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const confirmPass = document.getElementById('regPassConfirm').value;
+      const userType = document.querySelector('input[name="user_type"]:checked').value;
+
+      const alertBox = document.getElementById('registerAlert');
+      const submitBtn = document.getElementById('submitRegBtn');
+
+      if (pass !== confirmPass) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--danger-bg)';
+        alertBox.style.color = '#991b1b';
+        alertBox.style.border = '1px solid var(--danger-border)';
+        alertBox.textContent = 'Passwords do not match. Please re-enter.';
+        return;
+      }
+
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+
+      try {
+        await Auth.register({
+          full_name: name,
+          email,
+          phone,
+          password: pass,
+          user_type: userType
+        });
+
+        Utils.showToast('Account registered successfully! Welcome aboard.', 'success');
+        setTimeout(() => {
+          window.location.href = 'dashboard.html';
+        }, 600);
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--danger-bg)';
+        alertBox.style.color = '#991b1b';
+        alertBox.style.border = '1px solid var(--danger-border)';
+        alertBox.textContent = err.message || 'Registration failed. Please try again.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Free Account';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace Catalog | Construction Surplus</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .catalog-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 992px) {
+      .catalog-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .filter-card {
+      position: sticky;
+      top: calc(var(--header-height) + 20px);
+    }
+    .catalog-toolbar {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Surplus Materials Catalog</h1>
+          <p class="page-subtitle">Verified unused stock, overrun materials, and reclaimed construction items</p>
+        </div>
+        <a href="sell-material.html" class="btn btn-primary">➕ List Surplus Material</a>
+      </div>
+
+      <div class="catalog-layout">
+        
+        <!-- Filter Sidebar -->
+        <aside class="filter-card">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" style="font-size: 1.05rem;">Filter Surplus</h2>
+              <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem;">Reset</button>
+            </div>
+            <div class="card-body">
+              
+              <!-- Search keyword -->
+              <div class="form-group">
+                <label class="form-label" for="filterSearch">Search Keyword</label>
+                <input type="text" id="filterSearch" class="form-input" placeholder="e.g. cement, 12mm steel...">
+              </div>
+
+              <!-- Category -->
+              <div class="form-group">
+                <label class="form-label" for="filterCategory">Category</label>
+                <select id="filterCategory" class="form-select">
+                  <option value="">All Categories</option>
+                </select>
+              </div>
+
+              <!-- Location / City -->
+              <div class="form-group">
+                <label class="form-label" for="filterCity">City / Location</label>
+                <select id="filterCity" class="form-select">
+                  <option value="">All Locations</option>
+                </select>
+              </div>
+
+              <!-- Condition -->
+              <div class="form-group">
+                <label class="form-label" for="filterCondition">Condition</label>
+                <select id="filterCondition" class="form-select">
+                  <option value="">Any Condition</option>
+                  <option value="NEW">New (Unopened / Unused)</option>
+                  <option value="GOOD">Good (Properly Stored)</option>
+                  <option value="FAIR">Fair (Usable Overrun)</option>
+                </select>
+              </div>
+
+              <!-- Price range -->
+              <div class="form-group">
+                <label class="form-label">Price Range (₹)</label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="number" id="filterMinPrice" class="form-input" placeholder="Min" min="0">
+                  <input type="number" id="filterMaxPrice" class="form-input" placeholder="Max" min="0">
+                </div>
+              </div>
+
+              <!-- Negotiable only -->
+              <div class="form-group">
+                <label class="form-check">
+                  <input type="checkbox" id="filterNegotiable">
+                  <span>Show Negotiable Offers Only</span>
+                </label>
+              </div>
+
+              <button type="button" id="applyFiltersBtn" class="btn btn-primary btn-block">
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Catalog Main Area -->
+        <section>
+          
+          <!-- Toolbar -->
+          <div class="catalog-toolbar">
+            <div style="font-size: 0.95rem; color: var(--text-muted);">
+              Showing <strong id="resultsCount" style="color: var(--text-main);">0</strong> surplus materials
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <label for="sortSelect" style="font-size: 0.88rem; color: var(--text-muted);">Sort by:</label>
+              <select id="sortSelect" class="form-select" style="width: auto; padding: 6px 12px; font-size: 0.88rem;">
+                <option value="newest">Newest First</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="quantity_desc">Highest Available Stock</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Materials Grid -->
+          <div id="materialsGrid" class="materials-grid">
+            <div class="loading-container" style="grid-column: 1/-1;">
+              <div class="spinner"></div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadFilterOptions();
+      
+      // Parse query params (e.g. from home search)
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('search')) document.getElementById('filterSearch').value = urlParams.get('search');
+      if (urlParams.get('category_id')) document.getElementById('filterCategory').value = urlParams.get('category_id');
+      if (urlParams.get('city')) document.getElementById('filterCity').value = urlParams.get('city');
+
+      loadMaterials();
+
+      document.getElementById('applyFiltersBtn').addEventListener('click', loadMaterials);
+      document.getElementById('sortSelect').addEventListener('change', loadMaterials);
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        document.getElementById('filterSearch').value = '';
+        document.getElementById('filterCategory').value = '';
+        document.getElementById('filterCity').value = '';
+        document.getElementById('filterCondition').value = '';
+        document.getElementById('filterMinPrice').value = '';
+        document.getElementById('filterMaxPrice').value = '';
+        document.getElementById('filterNegotiable').checked = false;
+        loadMaterials();
+      });
+    });
+
+    async function loadFilterOptions() {
+      try {
+        const [catsRes, locsRes] = await Promise.all([
+          API.get('/categories'),
+          API.get('/locations')
+        ]);
+
+        if (catsRes.success) {
+          const catSelect = document.getElementById('filterCategory');
+          catSelect.innerHTML = '<option value="">All Categories</option>' +
+            catsRes.data.map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join('');
+        }
+
+        if (locsRes.success) {
+          const citySelect = document.getElementById('filterCity');
+          const distinctCities = [...new Set(locsRes.data.map(l => l.city).filter(Boolean))];
+          citySelect.innerHTML = '<option value="">All Locations</option>' +
+            distinctCities.map(city => `<option value="${city}">${city}</option>`).join('');
+        }
+      } catch (err) {
+        console.error('Filter options loading failed:', err);
+      }
+    }
+
+    async function loadMaterials() {
+      const grid = document.getElementById('materialsGrid');
+      grid.innerHTML = '<div class="loading-container" style="grid-column: 1/-1;"><div class="spinner"></div></div>';
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const sellerIdParam = urlParams.get('seller_id');
+
+      const params = {
+        status: 'AVAILABLE',
+        sort: document.getElementById('sortSelect').value
+      };
+
+      const search = document.getElementById('filterSearch').value.trim();
+      const cat = document.getElementById('filterCategory').value;
+      const city = document.getElementById('filterCity').value;
+      const cond = document.getElementById('filterCondition').value;
+      const minP = document.getElementById('filterMinPrice').value;
+      const maxP = document.getElementById('filterMaxPrice').value;
+      const isNeg = document.getElementById('filterNegotiable').checked;
+
+      if (search) params.search = search;
+      if (cat) params.category_id = cat;
+      if (city) params.city = city;
+      if (cond) params.condition_type = cond;
+      if (minP) params.min_price = minP;
+      if (maxP) params.max_price = maxP;
+      if (isNeg) params.is_negotiable = 1;
+      if (sellerIdParam) params.seller_id = sellerIdParam;
+
+      try {
+        const res = await API.get('/materials', params);
+        if (!res.success) throw new Error(res.message);
+
+        document.getElementById('resultsCount').textContent = res.data.length;
+
+        if (res.data.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1/-1;">
+              <div class="empty-icon">🔍</div>
+              <div class="empty-title">No Materials Match Your Filters</div>
+              <div class="empty-desc">Try loosening your search filters or resetting to see all available surplus items.</div>
+              <button onclick="document.getElementById('resetFiltersBtn').click()" class="btn btn-secondary btn-sm">Clear Filters</button>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = res.data.map(m => `
+          <div class="material-card">
+            <div class="material-card-top">
+              <span class="badge badge-primary">${m.category_name}</span>
+              <span class="badge badge-neutral">${m.condition_type || 'GOOD'}</span>
+            </div>
+            
+            <div class="material-card-body">
+              <h3 class="material-card-title">${m.material_name}</h3>
+              <p class="material-card-desc">${m.description || 'Surplus stock ready for immediate pickup and deployment.'}</p>
+              
+              <div class="material-meta-row">
+                <span>📍 ${m.city || 'Local Site'}, ${m.state || ''}</span>
+                <span>Stock: <strong>${parseFloat(m.quantity)} ${m.unit || 'units'}</strong></span>
+              </div>
+              
+              <div class="material-meta-row">
+                <span>👤 ${m.seller_company || m.seller_name}</span>
+                <span title="Seller Trust Score">⭐ ${(parseFloat(m.seller_trust_score) / 20).toFixed(1)}</span>
+              </div>
+
+              <div class="material-price-box">
+                <div>
+                  <div class="material-price">${Utils.formatCurrency(m.price)}</div>
+                  <small style="color: var(--text-muted);">per ${m.unit || 'unit'}</small>
+                </div>
+                ${m.is_negotiable ? '<span class="badge badge-info">Negotiable</span>' : '<span class="badge badge-neutral">Fixed Price</span>'}
+              </div>
+            </div>
+
+            <div class="material-card-footer">
+              <a href="material-details.html?id=${m.material_id}" class="btn btn-primary btn-block btn-sm">
+                View Specs & Offer
+              </a>
+            </div>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        console.error('Failed to load materials:', err);
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1; color: var(--danger);">Error loading materials: ${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

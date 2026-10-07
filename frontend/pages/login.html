@@ -1,0 +1,268 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+
+
+    .card {
+    position: relative;
+    overflow: hidden;
+    background: #d3cfcf;
+}
+
+/* Watermark image */
+.card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background-image: url("../asset/login\ card\ image.png.png");
+    background-size: 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    opacity: 1;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Card ke andar ka actual content */
+.card > * {
+    position: relative;
+    z-index: 1;
+}
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .auth-wrapper {
+      max-width: 440px;
+      margin: 40px auto;
+    }
+    .quick-logins {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+    }
+    .demo-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      <div class="auth-wrapper">
+        <div class="card">
+          <div class="card-header" style="text-align: center; display: block;">
+            <h1 class="card-title">Welcome Back</h1>
+            <p class="card-subtitle">Sign in to your Construction Surplus account</p>
+          </div>
+
+          <div class="card-body">
+            <div id="loginAlert" style="display: none; padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.88rem;"></div>
+
+            <form id="loginForm">
+              <div class="form-group">
+                <label class="form-label" for="loginEmail">Email Address <span class="req">*</span></label>
+                <input type="email" id="loginEmail" class="form-input" placeholder="name@company.com" required autocomplete="email">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="loginPassword">Password <span class="req">*</span></label>
+                <input type="password" id="loginPassword" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+              </div>
+
+              <button type="submit" id="submitLoginBtn" class="btn btn-primary btn-block btn-lg">
+                Sign In to Marketplace
+              </button>
+            </form>
+
+            <!-- Quick Demo Accounts for Easy Testing -->
+            <div class="quick-logins">
+              <small style="color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">⚡ Quick Demo Logins (Click to autofill):</small>
+              <div class="demo-btn-grid">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="autofill('rahul.sharma@gmail.com', 'Pass@123')">
+                  👤 Rahul (Customer)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="autofill('amit.patil@gmail.com', 'Pass@123')">
+                  🏗️ Amit (Builder)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="autofill('sneha.kulkarni@gmail.com', 'Pass@123')">
+                  📐 Sneha (Engineer)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="autofill('rishiingle5473@gmail.com', 'Rushi@123')">
+                  ⚙️ Rushikesh (Eng.)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer" style="justify-content: center;">
+            <span style="font-size: 0.9rem; color: var(--text-muted);">Don't have an account?</span>
+            <a href="register.html" style="font-weight: 600;">Create an Account</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+ <script>
+    function autofill(email, pass) {
+        document.getElementById('loginEmail').value = email;
+        document.getElementById('loginPassword').value = pass;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        const alertBox = document.getElementById('loginAlert');
+        const submitBtn = document.getElementById('submitLoginBtn');
+
+        alertBox.style.display = 'none';
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
+        try {
+            // Perform login
+            const user = await Auth.login(email, password);
+
+            console.log('Authenticated user:', user);
+            console.log('Token saved:', !!Auth.getToken());
+            console.log('Session valid:', Auth.isLoggedIn());
+
+            // Make absolutely sure session exists
+            if (!Auth.isLoggedIn()) {
+                throw new Error(
+                    'Login successful, but authentication session was not saved.'
+                );
+            }
+
+            if (typeof Utils !== 'undefined' && Utils.showToast) {
+                Utils.showToast('Signed in successfully!', 'success');
+            }
+
+            /*
+             * --------------------------------------------------
+             * SAFE REDIRECT
+             * --------------------------------------------------
+             */
+
+            const urlParams = new URLSearchParams(
+                window.location.search
+            );
+
+            let redirect = urlParams.get('redirect');
+
+            // Default page after login
+            let destination = '/pages/dashboard.html';
+
+            if (redirect) {
+                try {
+                    redirect = decodeURIComponent(redirect);
+
+                    /*
+                     * Never redirect back to login page.
+                     * This prevents login -> login -> login loops.
+                     */
+                    const redirectUrl = new URL(
+                        redirect,
+                        window.location.origin
+                    );
+
+                    const redirectPath =
+                        redirectUrl.pathname.toLowerCase();
+
+                    const isLoginPage =
+                        redirectPath.endsWith('/login.html') ||
+                        redirectPath === '/login.html';
+
+                    if (!isLoginPage) {
+
+                        /*
+                         * Only allow redirects to our own
+                         * localhost application.
+                         */
+                        if (
+                            redirectUrl.origin ===
+                            window.location.origin
+                        ) {
+                            destination =
+                                redirectUrl.pathname +
+                                redirectUrl.search +
+                                redirectUrl.hash;
+                        }
+                    }
+
+                } catch (error) {
+
+                    console.warn(
+                        'Invalid redirect URL. Opening dashboard instead.',
+                        error
+                    );
+
+                    destination = '/pages/dashboard.html';
+                }
+            }
+
+            console.log(
+                'Redirecting after login to:',
+                destination
+            );
+
+            // Small delay only for toast visibility
+            setTimeout(() => {
+                window.location.replace(destination);
+            }, 300);
+
+        } catch (err) {
+
+            console.error('Login failed:', err);
+
+            alertBox.style.display = 'block';
+            alertBox.style.background = 'var(--danger-bg)';
+            alertBox.style.color = '#991b1b';
+            alertBox.style.border =
+                '1px solid var(--danger-border)';
+
+            alertBox.textContent =
+                err.message ||
+                'Login failed. Please verify your credentials.';
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In to Marketplace';
+        }
+    });
+</script>
+</body>
+</html>

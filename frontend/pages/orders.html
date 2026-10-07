@@ -1,0 +1,193 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders & Transactions | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .tab-nav {
+      display: flex;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      background: none;
+      border: none;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      position: relative;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Orders & Transactions</h1>
+          <p class="page-subtitle">Track payments, order fulfillments, official receipts, and trade reviews</p>
+        </div>
+        <a href="materials.html" class="btn btn-secondary">🔍 Browse Materials</a>
+      </div>
+
+      <!-- Tab Selection -->
+      <div class="tab-nav">
+        <button class="tab-btn active" id="tabPurchasesBtn" onclick="switchOrderTab('purchases')">
+          🛒 My Purchases (As Buyer)
+        </button>
+        <button class="tab-btn" id="tabSalesBtn" onclick="switchOrderTab('sales')">
+          📦 My Sales (As Seller)
+        </button>
+      </div>
+
+      <!-- Orders Table Card -->
+      <div class="card">
+        <div class="card-body" style="padding: 0;">
+          <div id="ordersContainer">
+            <div class="loading-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentTab = 'purchases';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!Auth.requireLogin()) return;
+      loadOrders();
+    });
+
+    function switchOrderTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabPurchasesBtn').classList.toggle('active', tab === 'purchases');
+      document.getElementById('tabSalesBtn').classList.toggle('active', tab === 'sales');
+      loadOrders();
+    }
+
+    async function loadOrders() {
+      const container = document.getElementById('ordersContainer');
+      container.innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+
+      try {
+        const res = await API.get('/orders', { type: currentTab });
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state" style="border: none;">
+              <div class="empty-icon">🚚</div>
+              <div class="empty-title">No ${currentTab === 'purchases' ? 'Purchases' : 'Sales'} Found</div>
+              <div class="empty-desc">
+                ${currentTab === 'purchases' 
+                  ? 'Accepted offers can be turned into confirmed orders right from the Offers page.' 
+                  : 'You have not fulfilled any surplus material sales yet.'}
+              </div>
+              <a href="offers.html" class="btn btn-primary btn-sm">Check Offers</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Date</th>
+                <th>Material Purchased</th>
+                <th>Counterparty</th>
+                <th>Total Amount</th>
+                <th>Payment</th>
+                <th>Order Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${res.data.map(ord => `
+                <tr>
+                  <td>
+                    <a href="order-details.html?id=${ord.order_id}" style="font-weight: 800; color: var(--primary);">
+                      #${ord.order_id}
+                    </a>
+                  </td>
+                  <td>${Utils.formatDate(ord.order_date)}</td>
+                  <td>
+                    <strong>${ord.primary_material_name || 'Material Item'}</strong>
+                    ${ord.primary_quantity ? `<div style="font-size: 0.78rem; color: var(--text-muted);">${parseFloat(ord.primary_quantity)} ${ord.primary_unit || ''}</div>` : ''}
+                  </td>
+                  <td>
+                    ${currentTab === 'purchases' ? `Seller: <strong>${ord.seller_name}</strong>` : `Buyer: <strong>${ord.buyer_name}</strong>`}
+                  </td>
+                  <td><strong style="color: var(--text-main);">${Utils.formatCurrency(ord.total_amount)}</strong></td>
+                  <td>
+                    <span class="badge ${ord.payment_status === 'PAID' ? 'badge-success' : 'badge-warning'}">
+                      ${ord.payment_status || 'PENDING'}
+                    </span>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${ord.payment_mode || 'UPI'}</div>
+                  </td>
+                  <td>${Utils.renderStatusBadge(ord.order_status)}</td>
+                  <td>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                      <a href="order-details.html?id=${ord.order_id}" class="btn btn-secondary btn-sm">Details</a>
+                      ${ord.receipt_id ? `<a href="receipts.html?id=${ord.receipt_id}" class="btn btn-outline btn-sm">🧾 Receipt</a>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+      } catch (err) {
+        console.error('Failed to load orders:', err);
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

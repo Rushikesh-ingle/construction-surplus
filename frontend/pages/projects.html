@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Construction Projects | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+    }
+    .project-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .project-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Construction Projects</h1>
+          <p class="page-subtitle">Track active site developments, material requirements, and builder allocations</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <a href="requirements.html" class="btn btn-secondary">📋 Material Requirements</a>
+          <a href="create-project.html" class="btn btn-primary">➕ Create Project</a>
+        </div>
+      </div>
+
+      <!-- Filter Controls -->
+      <div style="background: #ffffff; padding: 16px 20px; border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 24px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="projTypeFilter" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">Type:</label>
+          <select id="projTypeFilter" class="form-select" style="width: auto;">
+            <option value="">All Project Types</option>
+            <option value="RESIDENTIAL">Residential</option>
+            <option value="COMMERCIAL">Commercial</option>
+            <option value="INDUSTRIAL">Industrial</option>
+            <option value="RENOVATION">Renovation</option>
+          </select>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="projStatusFilter" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">Status:</label>
+          <select id="projStatusFilter" class="form-select" style="width: auto;">
+            <option value="">All Statuses</option>
+            <option value="PLANNED">Planned</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="COMPLETED">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Projects Grid -->
+      <div id="projectsContainer" class="projects-grid">
+        <div class="loading-container" style="grid-column: 1/-1;"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProjects();
+      document.getElementById('projTypeFilter').addEventListener('change', loadProjects);
+      document.getElementById('projStatusFilter').addEventListener('change', loadProjects);
+    });
+
+    async function loadProjects() {
+      const container = document.getElementById('projectsContainer');
+      container.innerHTML = '<div class="loading-container" style="grid-column: 1/-1;"><div class="spinner"></div></div>';
+
+      const type = document.getElementById('projTypeFilter').value;
+      const status = document.getElementById('projStatusFilter').value;
+      const params = {};
+      if (type) params.type = type;
+      if (status) params.status = status;
+
+      try {
+        const res = await API.get('/projects', params);
+        if (!res.success) throw new Error(res.message);
+
+        if (res.data.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state" style="grid-column: 1/-1;">
+              <div class="empty-icon">🏗️</div>
+              <div class="empty-title">No Construction Projects Found</div>
+              <div class="empty-desc">Create a new construction project to post surplus requirements and connect with builders.</div>
+              <a href="create-project.html" class="btn btn-primary btn-sm">Create New Project</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = res.data.map(p => `
+          <div class="project-card">
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+              <span class="badge badge-primary">${p.project_type || 'GENERAL'}</span>
+              ${Utils.renderStatusBadge(p.status)}
+            </div>
+
+            <div style="padding: 20px; flex: 1;">
+              <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px; color: var(--text-main);">
+                ${p.project_name}
+              </h2>
+              <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 16px;">
+                ${p.description || 'Project undergoing active development.'}
+              </p>
+
+              <div style="font-size: 0.88rem; line-height: 1.7; color: var(--text-muted);">
+                <div>👤 Customer: <strong>${p.customer_name}</strong></div>
+                <div>🏗️ Builder: <strong>${p.builder_name || 'Not yet assigned'}</strong></div>
+                <div>💰 Budget: <strong style="color: var(--primary);">${Utils.formatCurrency(p.budget)}</strong></div>
+                <div>📅 Timeline: ${Utils.formatDate(p.start_date)} &rarr; ${Utils.formatDate(p.expected_end_date)}</div>
+                <div style="margin-top: 8px;">
+                  <span class="badge badge-neutral">${p.requirements_count || 0} Material Requirements</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="padding: 14px 20px; background: var(--bg-subtle); border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+              <a href="project-details.html?id=${p.project_id}" class="btn btn-primary btn-sm">
+                View Requirements & Details &rarr;
+              </a>
+            </div>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        console.error('Failed to load projects:', err);
+        container.innerHTML = `<div class="empty-state" style="grid-column: 1/-1; color: var(--danger);">Error: ${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

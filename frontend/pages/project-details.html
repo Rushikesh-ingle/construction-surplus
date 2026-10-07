@@ -1,0 +1,269 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Details | Construction Surplus Marketplace</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div style="margin-bottom: 20px;">
+        <a href="projects.html" style="font-weight: 600;">&larr; Back to All Projects</a>
+      </div>
+
+      <div id="projectDetailsBox">
+        <div class="loading-container"><div class="spinner"></div></div>
+      </div>
+
+      <!-- Project Requirements Section -->
+      <div class="card" style="margin-top: 32px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Required Construction Materials</h2>
+            <div class="card-subtitle">Materials needed for this site that can be fulfilled via surplus stock</div>
+          </div>
+          <button type="button" id="openAddReqBtn" class="btn btn-primary btn-sm">➕ Add Requirement</button>
+        </div>
+
+        <div class="card-body" style="padding: 0;">
+          <div id="requirementsListBox">
+            <div class="loading-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Add Requirement Modal -->
+  <div class="modal-overlay" id="addReqModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Material Requirement</h3>
+        <button class="modal-close-btn" id="closeReqModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="addReqForm">
+          <div class="form-group">
+            <label class="form-label" for="reqCategory">Material Category <span class="req">*</span></label>
+            <select id="reqCategory" class="form-select" required>
+              <option value="">Select Category...</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="reqQty">Required Quantity <span class="req">*</span></label>
+              <input type="number" id="reqQty" class="form-input" placeholder="e.g. 500" min="0.1" step="any" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reqUnit">Unit <span class="req">*</span></label>
+              <input type="text" id="reqUnit" class="form-input" placeholder="e.g. Bag, Kg, Ton" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reqDesc">Specifications / Notes</label>
+            <textarea id="reqDesc" class="form-textarea" rows="3" placeholder="e.g. 53-grade OPC cement required for slab casting"></textarea>
+          </div>
+
+          <button type="submit" id="submitReqBtn" class="btn btn-primary btn-block btn-lg">
+            Save Requirement
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentProject = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const projectId = Utils.getUrlParam('id');
+      if (!projectId) {
+        window.location.href = 'projects.html';
+        return;
+      }
+      loadProject(projectId);
+      loadCategoriesForModal();
+
+      document.getElementById('openAddReqBtn').addEventListener('click', () => {
+        if (!Auth.requireLogin()) return;
+        document.getElementById('addReqModal').classList.add('active');
+      });
+
+      document.getElementById('closeReqModal').addEventListener('click', () => {
+        document.getElementById('addReqModal').classList.remove('active');
+      });
+
+      document.getElementById('addReqForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitReqBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving...';
+
+        const payload = {
+          project_id: projectId,
+          category_id: document.getElementById('reqCategory').value,
+          required_quantity: parseFloat(document.getElementById('reqQty').value),
+          unit: document.getElementById('reqUnit').value.trim(),
+          description: document.getElementById('reqDesc').value.trim(),
+          status: 'PENDING'
+        };
+
+        try {
+          const res = await API.post('/project-requirements', payload);
+          Utils.showToast(res.message, 'success');
+          document.getElementById('addReqModal').classList.remove('active');
+          document.getElementById('addReqForm').reset();
+          loadProject(projectId);
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Save Requirement';
+        }
+      });
+    });
+
+    async function loadCategoriesForModal() {
+      try {
+        const res = await API.get('/categories');
+        if (res.success && res.data) {
+          const catSelect = document.getElementById('reqCategory');
+          catSelect.innerHTML = '<option value="">Select Category...</option>' +
+            res.data.map(c => `<option value="${c.category_id}" data-unit="${c.unit_label || ''}">${c.category_name}</option>`).join('');
+
+          catSelect.addEventListener('change', () => {
+            const opt = catSelect.options[catSelect.selectedIndex];
+            const defaultUnit = opt.getAttribute('data-unit');
+            if (defaultUnit) document.getElementById('reqUnit').value = defaultUnit;
+          });
+        }
+      } catch (e) {}
+    }
+
+    async function loadProject(id) {
+      const box = document.getElementById('projectDetailsBox');
+      const reqBox = document.getElementById('requirementsListBox');
+
+      try {
+        const res = await API.get(`/projects/${id}`);
+        if (!res.success) throw new Error(res.message);
+
+        currentProject = res.data;
+        const p = currentProject;
+
+        box.innerHTML = `
+          <div class="card">
+            <div class="card-body">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                  <span class="badge badge-primary">${p.project_type || 'GENERAL'}</span>
+                  <span style="margin-left: 6px;">${Utils.renderStatusBadge(p.status)}</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <a href="messages.html?project_id=${p.project_id}" class="btn btn-secondary btn-sm">
+                    💬 Discuss Project
+                  </a>
+                </div>
+              </div>
+
+              <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 8px;">
+                ${p.project_name}
+              </h1>
+
+              <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.6; margin-bottom: 24px;">
+                ${p.description || 'No detailed scope provided.'}
+              </p>
+
+              <div class="form-row" style="background: var(--bg-subtle); padding: 20px; border-radius: var(--radius-sm);">
+                <div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Customer / Owner</div>
+                  <strong style="font-size: 1.05rem;">${p.customer_name}</strong>
+                  <div style="font-size: 0.82rem; color: var(--text-muted);">${p.customer_phone || ''}</div>
+                </div>
+
+                <div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Assigned Builder</div>
+                  <strong style="font-size: 1.05rem;">${p.builder_name || 'Self Managed'}</strong>
+                  <div style="font-size: 0.82rem; color: var(--text-muted);">${p.builder_phone || ''}</div>
+                </div>
+
+                <div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Project Budget</div>
+                  <strong style="font-size: 1.1rem; color: var(--primary);">${Utils.formatCurrency(p.budget)}</strong>
+                </div>
+
+                <div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Timeline</div>
+                  <div style="font-size: 0.95rem; font-weight: 600;">${Utils.formatDate(p.start_date)} &rarr; ${Utils.formatDate(p.expected_end_date)}</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+
+        // Render Requirements
+        if (!p.requirements || p.requirements.length === 0) {
+          reqBox.innerHTML = `
+            <div class="empty-state" style="border: none;">
+              <div class="empty-icon">📋</div>
+              <div class="empty-title">No Material Requirements Added</div>
+              <div class="empty-desc">Click "Add Requirement" above to list materials this project requires from surplus stock.</div>
+            </div>
+          `;
+          return;
+        }
+
+        reqBox.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Quantity Required</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Marketplace Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${p.requirements.map(r => `
+                <tr>
+                  <td><strong>${r.category_name}</strong></td>
+                  <td><strong>${parseFloat(r.required_quantity)} ${r.unit || ''}</strong></td>
+                  <td style="color: var(--text-muted);">${r.description || 'Standard spec'}</td>
+                  <td>${Utils.renderStatusBadge(r.status)}</td>
+                  <td>
+                    <a href="materials.html?category_id=${r.category_id}" class="btn btn-outline btn-sm">
+                      🔍 Find Matching Surplus
+                    </a>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+      } catch (err) {
+        console.error('Failed to load project details:', err);
+        box.innerHTML = `<div class="empty-state" style="color: var(--danger);"><div class="empty-title">Error</div><div class="empty-desc">${err.message}</div></div>`;
+      }
+    }
+  </script>
+</body>
+</html>

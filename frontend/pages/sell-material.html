@@ -1,0 +1,345 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>List Surplus Material | Construction Surplus</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.55) 20%,
+            rgba(255, 255, 255, 0.55)100%
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .form-shell {
+      max-width: 680px;
+      margin: 20px auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="form-shell">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">List Surplus Construction Material</h1>
+              <p class="card-subtitle">Provide accurate details to reach serious local buyers quickly</p>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <form id="sellForm">
+              
+              <div class="form-group">
+                <label class="form-label" for="matName">Material Title / Name <span class="req">*</span></label>
+                <input type="text" id="matName" class="form-input" placeholder="e.g. 53 Grade OPC Cement Bags or 16mm TMT Rods" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="matDesc">Material Description & Quality Specifications</label>
+                <textarea id="matDesc" class="form-textarea" rows="3" placeholder="State the brand, batch/manufacture date, packaging condition, and storage status..."></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="matCategory">Material Category <span class="req">*</span></label>
+                  <select id="matCategory" class="form-select" required>
+                    <option value="">Select Category...</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="useCurrentLocation">Use My Current Location</label>
+                  <button type="button" id="useCurrentLocation" class="btn btn-secondary">Use My Current Location</button>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="matLocation">Select Storage Location</label>
+                  <select id="matLocation" class="form-select"></select>
+                </div>
+                <div id="locationStatus"></div>
+                <input type="hidden" id="latitude">
+                <input type="hidden" id="longitude">
+                <div class="form-group location-fields" style="display:none;">
+                  <label class="form-label" for="address_line">Address Line <span class="req">*</span></label>
+                  <input type="text" id="address_line" class="form-input" placeholder="e.g. 123 Main St" required>
+                </div>
+                <div class="form-group location-fields" style="display:none;">
+                  <label class="form-label" for="city">City <span class="req">*</span></label>
+                  <input type="text" id="city" class="form-input" placeholder="e.g. Mumbai" required>
+                </div>
+                <div class="form-group location-fields" style="display:none;">
+                  <label class="form-label" for="state">State <span class="req">*</span></label>
+                  <input type="text" id="state" class="form-input" placeholder="e.g. Maharashtra" required>
+                </div>
+                <div class="form-group location-fields" style="display:none;">
+                  <label class="form-label" for="pincode">Pincode <span class="req">*</span></label>
+                  <input type="text" id="pincode" class="form-input" placeholder="e.g. 400001" required>
+                </div>
+                <div id="map" style="height:300px; display:none; margin-top:10px;"></div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="matQuantity">Surplus Quantity <span class="req">*</span></label>
+                  <input type="number" id="matQuantity" class="form-input" placeholder="e.g. 150" min="0.01" step="any" required>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="matUnit">Measurement Unit <span class="req">*</span></label>
+                  <select id="matUnit" class="form-select" required>
+                    <option value="Bag">Bags</option>
+                    <option value="Kg">Kilograms (Kg)</option>
+                    <option value="Ton">Tons</option>
+                    <option value="Piece">Pieces / Bricks</option>
+                    <option value="Box">Boxes</option>
+                    <option value="Sq Ft">Square Feet (Sq Ft)</option>
+                    <option value="Meter">Meters</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="matCondition">Physical Condition <span class="req">*</span></label>
+                  <select id="matCondition" class="form-select" required>
+                    <option value="NEW">New (Unopened / Unused surplus)</option>
+                    <option value="GOOD">Good (Dry storage, intact condition)</option>
+                    <option value="FAIR">Fair (Overrun stock, minor packaging wear)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="matPrice">Asking Price (per unit in ₹)</label>
+                  <input type="number" id="matPrice" class="form-input" placeholder="e.g. 380" min="0" step="0.5">
+                  <span class="form-hint">Leave blank or 0 for "Price on Negotiation"</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-check">
+                  <input type="checkbox" id="matNegotiable" checked>
+                  <span>Open to price counter-offers and negotiation from buyers</span>
+                </label>
+              </div>
+
+              <div style="margin-top: 24px;">
+                <button type="submit" id="submitSellBtn" class="btn btn-primary btn-block btn-lg">
+                  Publish Surplus Listing
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!Auth.requireLogin()) return;
+
+      loadFormOptions();
+
+      document.getElementById('sellForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitSellBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Publishing listing...';
+
+        // Determine location ID – either existing selection or create a new one
+        let locationId = document.getElementById('matLocation').value;
+        if (!locationId) {
+          // Build payload for new location
+          const locPayload = {
+            address_line: document.getElementById('address_line').value.trim(),
+            city: document.getElementById('city').value.trim(),
+            state: document.getElementById('state').value.trim(),
+            pincode: document.getElementById('pincode').value.trim(),
+            latitude: document.getElementById('latitude').value,
+            longitude: document.getElementById('longitude').value
+          };
+          try {
+            const locRes = await API.post('/locations', locPayload);
+            locationId = locRes.location_id;
+          } catch (err) {
+            Utils.showToast('Failed to create location: ' + err.message, 'error');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Publish Surplus Listing';
+            return;
+          }
+        }
+        if (!locationId) {
+          Utils.showToast('Location is required.', 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Publish Surplus Listing';
+          return;
+        }
+        const payload = {
+          material_name: document.getElementById('matName').value.trim(),
+          description: document.getElementById('matDesc').value.trim(),
+          category_id: document.getElementById('matCategory').value,
+          location_id: locationId,
+          quantity: parseFloat(document.getElementById('matQuantity').value),
+          unit: document.getElementById('matUnit').value,
+          condition_type: document.getElementById('matCondition').value,
+          price: document.getElementById('matPrice').value ? parseFloat(document.getElementById('matPrice').value) : 0,
+          is_negotiable: document.getElementById('matNegotiable').checked ? 1 : 0,
+          status: 'AVAILABLE'
+        };
+
+        try {
+          const res = await API.post('/materials', payload);
+          Utils.showToast('Surplus material listed successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = `material-details.html?id=${res.material_id}`;
+          }, 800);
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Publish Surplus Listing';
+        }
+      });
+    });
+
+    async function loadFormOptions() {
+      try {
+        const [catsRes, locsRes] = await Promise.all([
+          API.get('/categories'),
+          API.get('/locations')
+        ]);
+
+        if (catsRes.success) {
+          const catSelect = document.getElementById('matCategory');
+          catSelect.innerHTML = '<option value="">Select Category...</option>' +
+            catsRes.data.map(c => `<option value="${c.category_id}" data-unit="${c.unit_label || ''}">${c.category_name}</option>`).join('');
+
+          catSelect.addEventListener('change', () => {
+            const selectedOpt = catSelect.options[catSelect.selectedIndex];
+            const defaultUnit = selectedOpt.getAttribute('data-unit');
+            if (defaultUnit) {
+              const unitSelect = document.getElementById('matUnit');
+              for (let i = 0; i < unitSelect.options.length; i++) {
+                if (unitSelect.options[i].value.toLowerCase() === defaultUnit.toLowerCase()) {
+                  unitSelect.selectedIndex = i;
+                  break;
+                }
+              }
+            }
+          });
+        }
+
+        if (locsRes.success) {
+          const locSelect = document.getElementById('matLocation');
+          locSelect.innerHTML = '<option value="">Select Storage Location...</option>' +
+            locsRes.data.map(l => `<option value="${l.location_id}">${l.address_line ? `${l.address_line}, ` : ''}${l.city} (${l.state})</option>`).join('');
+        }
+      } catch (err) {
+        console.error('Failed to load options:', err);
+      }
+    }
+
+    // Detect current location using browser Geolocation
+    function detectLocation() {
+      const statusDiv = document.getElementById('locationStatus');
+      const btn = document.getElementById('useCurrentLocation');
+      btn.disabled = true;
+      btn.textContent = '📍 Detecting location...';
+      statusDiv.innerHTML = '';
+
+      if (!navigator.geolocation) {
+        Utils.showToast('Geolocation is not supported by this browser.', 'error');
+        btn.disabled = false;
+        btn.textContent = '📍 Use My Current Location';
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const { latitude, longitude } = position.coords;
+        document.getElementById('latitude').value = latitude;
+        document.getElementById('longitude').value = longitude;
+        // Show location fields
+        document.querySelectorAll('.location-fields').forEach(el => el.style.display = 'block');
+        // Initialize map
+        const mapDiv = document.getElementById('map');
+        mapDiv.style.display = 'block';
+        const map = L.map('map').setView([latitude, longitude], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        L.marker([latitude, longitude]).addTo(map);
+        // Reverse geocode using Nominatim
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`);
+          if (!res.ok) throw new Error('Geocoding request failed');
+          const data = await res.json();
+          const addr = data.address || {};
+          // Address Line
+          const addressLine = addr.house_number && addr.road ? `${addr.house_number} ${addr.road}` : addr.road || addr.pedestrian || addr.cycleway || addr.neighbourhood || '';
+          if (!document.getElementById('address_line').value && addressLine) {
+            document.getElementById('address_line').value = addressLine;
+          }
+          // City (city, town, municipality, village)
+          const city = addr.city || addr.town || addr.municipality || addr.village || '';
+          if (!document.getElementById('city').value && city) {
+            document.getElementById('city').value = city;
+          }
+          // State
+          if (!document.getElementById('state').value && addr.state) {
+            document.getElementById('state').value = addr.state;
+          }
+          // Pincode
+          if (!document.getElementById('pincode').value && addr.postcode) {
+            document.getElementById('pincode').value = addr.postcode;
+          }
+        } catch (e) {
+          Utils.showToast('Could not automatically detect address. Please enter it manually.', 'error');
+        }
+        btn.textContent = '✓ Location detected';
+        btn.disabled = false;
+      }, (error) => {
+        let msg = '';
+        switch(error.code) {
+          case error.PERMISSION_DENIED:
+            msg = 'Location permission denied.'; break;
+          case error.POSITION_UNAVAILABLE:
+            msg = 'Location position unavailable.'; break;
+          case error.TIMEOUT:
+            msg = 'Location request timed out.'; break;
+          default:
+            msg = 'An unknown error occurred.';
+        }
+        Utils.showToast(msg, 'error');
+        btn.disabled = false;
+        btn.textContent = '📍 Use My Current Location';
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }
+
+    document.getElementById('useCurrentLocation').addEventListener('click', detectLocation);
+
+  </script>
+</body>
+</html>

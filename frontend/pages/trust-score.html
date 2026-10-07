@@ -1,0 +1,246 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trust Score & Reputation | Construction Surplus</title>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+
+   .main-content {
+    background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.68),
+            rgba(255, 255, 255, 0.68)
+        ),
+        url("../asset/Backgraund\ image\ for\ dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+    .trust-hero {
+    background:
+        linear-gradient(
+            135deg,
+            rgba(100, 128, 222, 0.78),
+            rgba(100, 128, 222, 0.78)
+        ),
+        url("../asset/Backgraund image for dashboard.png.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    color: #ffffff;
+    border-radius: var(--radius-lg);
+    padding: 36px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+    .score-circle {
+        background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.40) 0%,
+        rgba(239, 246, 255, 0.40) 100%
+    );
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: var(--primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="main-content">
+    <div class="app-container">
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" >Trust Score & Verification</h1>
+          <p class="page-subtitle">Algorithmic reputation system promoting honest surplus trade and zero fraud</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="trustUserSelect" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">View User:</label>
+          <select id="trustUserSelect" class="form-select" style="width: auto;">
+            <option value="">My Profile</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Trust Hero Card -->
+      <div class="trust-hero">
+        <div>
+          <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; border: none; margin-bottom: 8px;" id="heroTierBadge">
+            PLATINUM PARTNER
+          </span>
+          <h2 style="font-size: 1.8rem; font-weight: 800;" id="heroUserName">User Reputation</h2>
+          <p style="opacity: 0.9; max-width: 480px; font-size: 0.92rem; margin-top: 6px;">
+            Trust Score is calculated dynamically from completed order fulfillments, prompt deliveries, and genuine buyer/seller ratings.
+          </p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 24px;">
+          <div class="score-circle">
+            <span style="font-size: 2rem; line-height: 1;" id="heroScoreVal">50</span>
+            <small style="font-size: 0.75rem; color: var(--text-muted);">OUT OF 100</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- How Trust is Computed Explanation -->
+      <div class="form-row" style="margin-bottom: 32px;">
+        <div class="card">
+          <div class="card-body">
+            <div style="font-size: 1.3rem; margin-bottom: 6px;">🎯</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 4px;">Baseline Score (50.0)</h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem;">Every new verified account starts with an equitable baseline trust score of 50.0 points.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div style="font-size: 1.3rem; margin-bottom: 6px;">📦</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 4px;">Order Fulfillments (+5.0)</h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem;">Completing official material sales and pickup receipts earns automatic reputation points.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div style="font-size: 1.3rem; margin-bottom: 6px;">⭐</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 4px;">Customer Reviews (+5 / -3)</h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem;">5-star reviews add +5 points, while poor service or cancellations apply negative adjustments.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trust Score Logs Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Trust Score Activity Ledger</h2>
+            <div class="card-subtitle">Transparent audit trail from the database</div>
+          </div>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div id="trustLogsContainer">
+            <div class="loading-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadUserDropdown();
+
+      const user = Auth.getUser();
+      const currentUserId = user ? user.user_id : 1;
+      loadTrustData(currentUserId);
+
+      document.getElementById('trustUserSelect').addEventListener('change', (e) => {
+        loadTrustData(e.target.value);
+      });
+    });
+
+    async function loadUserDropdown() {
+      try {
+        const res = await API.get('/users');
+        if (res.success && res.data) {
+          const select = document.getElementById('trustUserSelect');
+          const currUser = Auth.getUser();
+          select.innerHTML = res.data.map(u => `
+            <option value="${u.user_id}" ${currUser && currUser.user_id === u.user_id ? 'selected' : ''}>
+              ${u.full_name} (${u.user_type})
+            </option>
+          `).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function loadTrustData(userId) {
+      const container = document.getElementById('trustLogsContainer');
+      container.innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+
+      try {
+        const res = await API.get(`/trust-score-logs/user/${userId}`);
+        if (!res.success) throw new Error(res.message);
+
+        const d = res.data;
+        document.getElementById('heroUserName').textContent = d.user.full_name;
+        document.getElementById('heroScoreVal').textContent = Math.round(d.current_score);
+        document.getElementById('heroTierBadge').textContent = d.tier.toUpperCase();
+
+        if (d.logs.length === 0) {
+          container.innerHTML = '<div class="empty-state" style="border: none;"><div class="empty-title">No Logs Recorded Yet</div></div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Log ID</th>
+                <th>Date</th>
+                <th>Event Type</th>
+                <th>Score Adjustment</th>
+                <th>Reason / Transaction</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${d.logs.map(l => {
+                const isPos = parseFloat(l.change_value) >= 0;
+                return `
+                  <tr>
+                    <td>#${l.log_id}</td>
+                    <td>${Utils.formatDate(l.created_at)}</td>
+                    <td>
+                      <span class="badge ${isPos ? 'badge-success' : 'badge-danger'}">
+                        ${l.change_type}
+                      </span>
+                    </td>
+                    <td>
+                      <strong style="color: ${isPos ? 'var(--success)' : 'var(--danger)'}; font-size: 1.05rem;">
+                        ${isPos ? '+' : ''}${parseFloat(l.change_value).toFixed(2)}
+                      </strong>
+                    </td>
+                    <td>${l.reason || 'Standard platform action'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state" style="color: var(--danger);">${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>
