@@ -12,36 +12,6 @@ router.get('/locations', async (req, res) => {
   }
 });
 
-// POST /api/locations
-router.post('/locations', async (req, res) => {
-  try {
-    const { address_line, city, state, pincode, latitude, longitude } = req.body;
-    if (!city || !state) {
-      return res.status(400).json({ success: false, message: 'City and state are required.' });
-    }
-
-    const [result] = await pool.query(
-      'INSERT INTO locations (address_line, city, state, pincode, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?)',
-      [address_line || null, city, state, pincode || null, latitude || null, longitude || null]
-    );
-
-    res.status(201).json({
-      success: true,
-      message: 'Location created successfully!',
-      location_id: result.insertId,
-      data: {
-        location_id: result.insertId,
-        address_line,
-        city,
-        state,
-        pincode
-      }
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
 // GET /api/categories
 router.get('/categories', async (req, res) => {
   try {

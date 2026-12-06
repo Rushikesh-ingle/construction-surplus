@@ -6,6 +6,7 @@
   <title>List Surplus Material | Construction Surplus</title>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/responsive.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -65,33 +66,33 @@
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="useCurrentLocation">Use My Current Location</label>
-                  <button type="button" id="useCurrentLocation" class="btn btn-secondary">Use My Current Location</button>
-                </div>
-                <div class="form-group">
                   <label class="form-label" for="matLocation">Select Storage Location</label>
                   <select id="matLocation" class="form-select"></select>
+                </div>
+                <div class="form-group" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;">
+                  <button type="button" id="useCurrentLocation" class="btn btn-secondary">📍 Use My Current Location</button>
+                  <button type="button" id="toggleManualLocation" class="btn btn-outline btn-sm">Add New Location Manually</button>
                 </div>
                 <div id="locationStatus"></div>
                 <input type="hidden" id="latitude">
                 <input type="hidden" id="longitude">
                 <div class="form-group location-fields" style="display:none;">
-                  <label class="form-label" for="address_line">Address Line <span class="req">*</span></label>
-                  <input type="text" id="address_line" class="form-input" placeholder="e.g. 123 Main St" required>
+                  <label class="form-label" for="address_line">Address Line</label>
+                  <input type="text" id="address_line" class="form-input" placeholder="e.g. 123 Main St">
                 </div>
                 <div class="form-group location-fields" style="display:none;">
                   <label class="form-label" for="city">City <span class="req">*</span></label>
-                  <input type="text" id="city" class="form-input" placeholder="e.g. Mumbai" required>
+                  <input type="text" id="city" class="form-input" placeholder="e.g. Mumbai">
                 </div>
                 <div class="form-group location-fields" style="display:none;">
                   <label class="form-label" for="state">State <span class="req">*</span></label>
-                  <input type="text" id="state" class="form-input" placeholder="e.g. Maharashtra" required>
+                  <input type="text" id="state" class="form-input" placeholder="e.g. Maharashtra">
                 </div>
                 <div class="form-group location-fields" style="display:none;">
-                  <label class="form-label" for="pincode">Pincode <span class="req">*</span></label>
-                  <input type="text" id="pincode" class="form-input" placeholder="e.g. 400001" required>
+                  <label class="form-label" for="pincode">Pincode</label>
+                  <input type="text" id="pincode" class="form-input" placeholder="e.g. 400001">
                 </div>
-                <div id="map" style="height:300px; display:none; margin-top:10px;"></div>
+                <div id="map" style="height:300px; display:none; margin-top:10px; grid-column: 1 / -1;"></div>
               </div>
 
               <div class="form-row">
@@ -159,10 +160,41 @@
   <script src="../js/utils.js"></script>
   <script src="../js/navbar.js"></script>
   <script>
+    let leafletMap = null;
+    let leafletMarker = null;
+    let manualLocationVisible = false;
+
+    function toggleNewLocationFields(show) {
+      manualLocationVisible = show;
+      document.querySelectorAll('.location-fields').forEach(el => {
+        el.style.display = show ? 'block' : 'none';
+      });
+      document.getElementById('city').required = show;
+      document.getElementById('state').required = show;
+      const manualBtn = document.getElementById('toggleManualLocation');
+      if (manualBtn) {
+        manualBtn.textContent = show ? 'Hide Manual Location' : 'Add New Location Manually';
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       if (!Auth.requireLogin()) return;
 
       loadFormOptions();
+
+      document.getElementById('matLocation').addEventListener('change', (e) => {
+        if (e.target.value) {
+          toggleNewLocationFields(false);
+        }
+      });
+
+      document.getElementById('toggleManualLocation').addEventListener('click', () => {
+        const nextState = !manualLocationVisible;
+        if (nextState) {
+          document.getElementById('matLocation').value = '';
+        }
+        toggleNewLocationFields(nextState);
+      });
 
       document.getElementById('sellForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -173,11 +205,20 @@
         // Determine location ID – either existing selection or create a new one
         let locationId = document.getElementById('matLocation').value;
         if (!locationId) {
+          const cityVal = document.getElementById('city').value.trim();
+          const stateVal = document.getElementById('state').value.trim();
+          if (!cityVal || !stateVal) {
+            toggleNewLocationFields(true);
+            Utils.showToast('Please select an existing storage location or enter city and state.', 'error');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Publish Surplus Listing';
+            return;
+          }
           // Build payload for new location
           const locPayload = {
             address_line: document.getElementById('address_line').value.trim(),
-            city: document.getElementById('city').value.trim(),
-            state: document.getElementById('state').value.trim(),
+            city: cityVal,
+            state: stateVal,
             pincode: document.getElementById('pincode').value.trim(),
             latitude: document.getElementById('latitude').value,
             longitude: document.getElementById('longitude').value
@@ -279,18 +320,25 @@
 
       navigator.geolocation.getCurrentPosition(async (position) => {
         const { latitude, longitude } = position.coords;
+        document.getElementById('matLocation').value = '';
         document.getElementById('latitude').value = latitude;
         document.getElementById('longitude').value = longitude;
         // Show location fields
-        document.querySelectorAll('.location-fields').forEach(el => el.style.display = 'block');
-        // Initialize map
+        toggleNewLocationFields(true);
+        // Initialize or update map
         const mapDiv = document.getElementById('map');
         mapDiv.style.display = 'block';
-        const map = L.map('map').setView([latitude, longitude], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
-        L.marker([latitude, longitude]).addTo(map);
+        if (!leafletMap) {
+          leafletMap = L.map('map').setView([latitude, longitude], 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+          }).addTo(leafletMap);
+          leafletMarker = L.marker([latitude, longitude]).addTo(leafletMap);
+        } else {
+          leafletMap.setView([latitude, longitude], 13);
+          leafletMarker.setLatLng([latitude, longitude]);
+          leafletMap.invalidateSize();
+        }
         // Reverse geocode using Nominatim
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`);

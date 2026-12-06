@@ -134,6 +134,8 @@
     let currentOrder = null;
 
     document.addEventListener('DOMContentLoaded', () => {
+      if (!Auth.requireLogin()) return;
+
       const orderId = Utils.getUrlParam('id');
       if (!orderId) {
         window.location.href = 'orders.html';

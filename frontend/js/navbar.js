@@ -254,6 +254,12 @@ function renderFooter() {
           </li>
 
           <li>
+            <a href="${pagesPrefix}reviews.html">
+              Reviews
+            </a>
+          </li>
+
+          <li>
             <a href="${pagesPrefix}trust-score.html">
               Trust System
             </a>

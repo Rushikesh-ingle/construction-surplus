@@ -8,31 +8,58 @@ const { requireAuth } = require('../middleware/auth');
 router.post('/locations', requireAuth, async (req, res) => {
   try {
     const { address_line, city, state, pincode, latitude, longitude } = req.body;
-    // Basic validation
-    if (!address_line || !city || !state || !pincode) {
-      return res.status(400).json({ success: false, message: 'Address, city, state, and pincode are required.' });
+    if (!city || !state) {
+      return res.status(400).json({ success: false, message: 'City and state are required.' });
     }
-    const lat = parseFloat(latitude);
-    const lon = parseFloat(longitude);
-    if (isNaN(lat) || lat < -90 || lat > 90) {
-      return res.status(400).json({ success: false, message: 'Invalid latitude.' });
+
+    let lat = null;
+    let lon = null;
+    if (latitude !== undefined && latitude !== null && String(latitude).trim() !== '') {
+      lat = parseFloat(latitude);
+      if (isNaN(lat) || lat < -90 || lat > 90) {
+        return res.status(400).json({ success: false, message: 'Invalid latitude.' });
+      }
     }
-    if (isNaN(lon) || lon < -180 || lon > 180) {
-      return res.status(400).json({ success: false, message: 'Invalid longitude.' });
+    if (longitude !== undefined && longitude !== null && String(longitude).trim() !== '') {
+      lon = parseFloat(longitude);
+      if (isNaN(lon) || lon < -180 || lon > 180) {
+        return res.status(400).json({ success: false, message: 'Invalid longitude.' });
+      }
     }
+
     const [result] = await pool.query(
       `INSERT INTO locations (address_line, city, state, pincode, latitude, longitude)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [address_line, city, state, pincode, lat, lon]
+      [
+        address_line ? address_line.trim() : null,
+        city.trim(),
+        state.trim(),
+        pincode ? pincode.trim() : null,
+        lat,
+        lon
+      ]
     );
-    res.status(201).json({ success: true, location_id: result.insertId });
+    res.status(201).json({
+      success: true,
+      message: 'Location created successfully!',
+      location_id: result.insertId,
+      data: {
+        location_id: result.insertId,
+        address_line: address_line ? address_line.trim() : null,
+        city: city.trim(),
+        state: state.trim(),
+        pincode: pincode ? pincode.trim() : null,
+        latitude: lat,
+        longitude: lon
+      }
+    });
   } catch (err) {
     console.error('Create location error:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// GET /api/locations/:id - retrieve a location (optional, useful for future extensions)
+// GET /api/locations/:id - retrieve a location
 router.get('/locations/:id', async (req, res) => {
   try {
     const id = req.params.id;

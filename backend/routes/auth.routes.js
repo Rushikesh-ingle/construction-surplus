@@ -50,6 +50,9 @@ router.post('/register', async (req, res) => {
     if (!full_name || !email || !phone || !password) {
       return res.status(400).json({ success: false, message: 'All fields (name, email, phone, password) are required.' });
     }
+    if (String(password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
+    }
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim();

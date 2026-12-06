@@ -7,6 +7,9 @@ const { requireAuth } = require('../middleware/auth');
 router.get('/dashboard/summary/:userId', requireAuth, async (req, res) => {
   try {
     const userId = req.params.userId;
+    if (Number(userId) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'You can only view your own dashboard summary.' });
+    }
 
     // 1. User and Profile
     const [users] = await pool.query(`

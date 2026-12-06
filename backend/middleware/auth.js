@@ -1,7 +1,12 @@
-﻿const jwt = require('jsonwebtoken');
-require('dotenv').config();
+﻿const path = require('path');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-const JWT_SECRET = process.env.JWT_SECRET || 'construction_surplus_marketplace_secure_jwt_secret_2026';
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+if (!process.env.JWT_SECRET) {
+  console.warn('[Auth] JWT_SECRET not set in environment; using ephemeral runtime secret.');
+}
 
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;

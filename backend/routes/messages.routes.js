@@ -46,6 +46,9 @@ router.get('/messages', requireAuth, async (req, res) => {
 router.get('/messages/user/:userId', requireAuth, async (req, res) => {
   try {
     const userId = req.params.userId;
+    if (Number(userId) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'You can only view your own conversations.' });
+    }
 
     // Get list of distinct conversation partners
     const [threads] = await pool.query(`
@@ -77,14 +80,15 @@ router.get('/messages/user/:userId', requireAuth, async (req, res) => {
 // GET /api/messages/project/:projectId
 router.get('/messages/project/:projectId', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
     const [rows] = await pool.query(`
       SELECT m.*, s.full_name AS sender_name, r.full_name AS receiver_name
       FROM messages m
       JOIN users s ON m.sender_id = s.user_id
       JOIN users r ON m.receiver_id = r.user_id
-      WHERE m.project_id = ?
+      WHERE m.project_id = ? AND (m.sender_id = ? OR m.receiver_id = ?)
       ORDER BY m.sent_at ASC
-    `, [req.params.projectId]);
+    `, [req.params.projectId, currentUserId, currentUserId]);
     res.json({ success: true, count: rows.length, data: rows });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

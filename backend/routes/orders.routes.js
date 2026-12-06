@@ -83,6 +83,9 @@ router.get('/orders/:id', requireAuth, async (req, res) => {
     }
 
     const order = orders[0];
+    if (Number(order.seller_id) !== Number(currentUserId) && Number(order.buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to view this order.' });
+    }
 
     // Get order items
     const [items] = await pool.query(`
@@ -155,6 +158,11 @@ router.post('/orders', requireAuth, async (req, res) => {
 
     const offer = offers[0];
 
+    if (Number(offer.buyer_user_id) !== Number(userId) && Number(offer.seller_id) !== Number(userId)) {
+      await connection.rollback();
+      return res.status(403).json({ success: false, message: 'You are not authorized to create an order for this offer.' });
+    }
+
     // Must be in ACCEPTED state
     if (offer.status !== 'ACCEPTED') {
       await connection.rollback();
@@ -164,9 +172,22 @@ router.post('/orders', requireAuth, async (req, res) => {
       });
     }
 
+    // Lock material row to prevent concurrent overselling
+    const [lockedMat] = await connection.query('SELECT quantity, status FROM materials WHERE material_id = ? FOR UPDATE', [offer.material_id]);
+    const currentAvailableQty = lockedMat.length > 0 ? parseFloat(lockedMat[0].quantity) : 0;
+
     // Determine final price per unit: counter_price if countered, else offered_price
     const finalUnitPrice = offer.counter_price ? parseFloat(offer.counter_price) : parseFloat(offer.offered_price);
     const orderQty = parseFloat(offer.requested_quantity);
+
+    if (orderQty > currentAvailableQty) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient stock remaining (${currentAvailableQty}) for requested quantity (${orderQty}).`
+      });
+    }
+
     const totalAmount = parseFloat((finalUnitPrice * orderQty).toFixed(2));
     const payMode = payment_mode || offer.payment_mode || 'UPI';
 
@@ -185,7 +206,7 @@ router.post('/orders', requireAuth, async (req, res) => {
     `, [orderId, offer.material_id, orderQty, finalUnitPrice, totalAmount]);
 
     // 3. Update material remaining quantity
-    const newQty = Math.max(0, parseFloat(offer.available_qty) - orderQty);
+    const newQty = Math.max(0, currentAvailableQty - orderQty);
     const newMaterialStatus = newQty === 0 ? 'SOLD' : 'AVAILABLE';
     await connection.query(`
       UPDATE materials SET quantity = ?, status = ? WHERE material_id = ?
@@ -242,13 +263,34 @@ router.post('/orders', requireAuth, async (req, res) => {
 router.patch('/orders/:id/status', requireAuth, async (req, res) => {
   try {
     const orderId = req.params.id;
+    const currentUserId = req.user.user_id;
     const { order_status, payment_status } = req.body;
 
-    const [orders] = await pool.query('SELECT * FROM orders WHERE order_id = ?', [orderId]);
+    const [orders] = await pool.query(`
+      SELECT ord.*, cust.user_id AS buyer_user_id
+      FROM orders ord
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
+      WHERE ord.order_id = ?
+    `, [orderId]);
     if (orders.length === 0) return res.status(404).json({ success: false, message: 'Order not found.' });
 
+    const order = orders[0];
+    if (Number(order.seller_id) !== Number(currentUserId) && Number(order.buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to update this order.' });
+    }
+
+    const cleanOrderStatus = order_status ? order_status.toUpperCase() : null;
+    const cleanPayStatus = payment_status ? payment_status.toUpperCase() : null;
+
+    if (cleanOrderStatus && !['PLACED', 'CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED'].includes(cleanOrderStatus)) {
+      return res.status(400).json({ success: false, message: 'Invalid order_status.' });
+    }
+    if (cleanPayStatus && !['PENDING', 'PAID', 'FAILED', 'REFUNDED'].includes(cleanPayStatus)) {
+      return res.status(400).json({ success: false, message: 'Invalid payment_status.' });
+    }
+
     let completedAt = null;
-    if (order_status === 'COMPLETED') {
+    if (cleanOrderStatus === 'COMPLETED') {
       completedAt = new Date();
     }
 
@@ -259,8 +301,8 @@ router.patch('/orders/:id/status', requireAuth, async (req, res) => {
           completed_at = COALESCE(?, completed_at)
       WHERE order_id = ?
     `, [
-      order_status ? order_status.toUpperCase() : null,
-      payment_status ? payment_status.toUpperCase() : null,
+      cleanOrderStatus,
+      cleanPayStatus,
       completedAt,
       orderId
     ]);
@@ -275,14 +317,18 @@ router.patch('/orders/:id/status', requireAuth, async (req, res) => {
 // ================= ORDER ITEMS =================
 
 // GET /api/order-items
-router.get('/order-items', async (req, res) => {
+router.get('/order-items', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
     const [rows] = await pool.query(`
       SELECT oi.*, m.material_name, m.unit
       FROM order_items oi
+      JOIN orders ord ON oi.order_id = ord.order_id
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
       JOIN materials m ON oi.material_id = m.material_id
+      WHERE ord.seller_id = ? OR cust.user_id = ?
       ORDER BY oi.order_item_id DESC
-    `);
+    `, [currentUserId, currentUserId]);
     res.json({ success: true, count: rows.length, data: rows });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -290,8 +336,20 @@ router.get('/order-items', async (req, res) => {
 });
 
 // GET /api/order-items/order/:orderId
-router.get('/order-items/order/:orderId', async (req, res) => {
+router.get('/order-items/order/:orderId', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
+    const [ordRows] = await pool.query(`
+      SELECT ord.seller_id, cust.user_id AS buyer_user_id
+      FROM orders ord
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
+      WHERE ord.order_id = ?
+    `, [req.params.orderId]);
+    if (ordRows.length === 0) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (Number(ordRows[0].seller_id) !== Number(currentUserId) && Number(ordRows[0].buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to view these order items.' });
+    }
+
     const [rows] = await pool.query(`
       SELECT oi.*, m.material_name, m.unit, m.condition_type, c.category_name
       FROM order_items oi
@@ -308,12 +366,27 @@ router.get('/order-items/order/:orderId', async (req, res) => {
 // POST /api/order-items
 router.post('/order-items', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
     const { order_id, material_id, quantity, unit_price } = req.body;
     if (!order_id || !material_id || !quantity || !unit_price) {
       return res.status(400).json({ success: false, message: 'All order item fields are required.' });
     }
+    const [ordRows] = await pool.query(`
+      SELECT ord.seller_id, cust.user_id AS buyer_user_id
+      FROM orders ord
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
+      WHERE ord.order_id = ?
+    `, [order_id]);
+    if (ordRows.length === 0) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (Number(ordRows[0].seller_id) !== Number(currentUserId) && Number(ordRows[0].buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to modify this order.' });
+    }
+
     const qty = parseFloat(quantity);
     const price = parseFloat(unit_price);
+    if (isNaN(qty) || qty <= 0 || isNaN(price) || price < 0) {
+      return res.status(400).json({ success: false, message: 'Valid positive quantity and non-negative unit_price are required.' });
+    }
     const subtotal = qty * price;
 
     const [result] = await pool.query(`
@@ -332,6 +405,7 @@ router.post('/order-items', requireAuth, async (req, res) => {
 // GET /api/receipts
 router.get('/receipts', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
     const [rows] = await pool.query(`
       SELECT r.*, ord.total_amount, ord.payment_mode, ord.payment_status, ord.order_date,
              seller.full_name AS seller_name,
@@ -341,8 +415,9 @@ router.get('/receipts', requireAuth, async (req, res) => {
       JOIN users seller ON ord.seller_id = seller.user_id
       JOIN customers cust ON ord.buyer_id = cust.customer_id
       JOIN users buyer_user ON cust.user_id = buyer_user.user_id
+      WHERE ord.seller_id = ? OR buyer_user.user_id = ?
       ORDER BY r.receipt_id DESC
-    `);
+    `, [currentUserId, currentUserId]);
     res.json({ success: true, count: rows.length, data: rows });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -352,9 +427,11 @@ router.get('/receipts', requireAuth, async (req, res) => {
 // GET /api/receipts/:id
 router.get('/receipts/:id', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
     const receiptId = req.params.id;
     const [rows] = await pool.query(`
       SELECT r.*, ord.total_amount, ord.payment_mode, ord.payment_status, ord.order_date,
+             ord.seller_id, buyer_user.user_id AS buyer_user_id,
              seller.full_name AS seller_name, seller.email AS seller_email, seller.phone AS seller_phone,
              buyer_user.full_name AS buyer_name, buyer_user.email AS buyer_email, buyer_user.phone AS buyer_phone,
              up_seller.company_name AS seller_company, up_seller.gst_number AS seller_gst, up_seller.address AS seller_address,
@@ -372,6 +449,9 @@ router.get('/receipts/:id', requireAuth, async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ success: false, message: 'Receipt not found.' });
 
     const receipt = rows[0];
+    if (Number(receipt.seller_id) !== Number(currentUserId) && Number(receipt.buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to view this receipt.' });
+    }
 
     // Get line items
     const [items] = await pool.query(`
@@ -391,8 +471,18 @@ router.get('/receipts/:id', requireAuth, async (req, res) => {
 // GET /api/receipts/order/:orderId
 router.get('/receipts/order/:orderId', requireAuth, async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM receipts WHERE order_id = ?', [req.params.orderId]);
+    const currentUserId = req.user.user_id;
+    const [rows] = await pool.query(`
+      SELECT r.*, ord.seller_id, cust.user_id AS buyer_user_id
+      FROM receipts r
+      JOIN orders ord ON r.order_id = ord.order_id
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
+      WHERE r.order_id = ?
+    `, [req.params.orderId]);
     if (rows.length === 0) return res.status(404).json({ success: false, message: 'Receipt not found for this order.' });
+    if (Number(rows[0].seller_id) !== Number(currentUserId) && Number(rows[0].buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to view this receipt.' });
+    }
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -402,9 +492,21 @@ router.get('/receipts/order/:orderId', requireAuth, async (req, res) => {
 // POST /api/receipts
 router.post('/receipts', requireAuth, async (req, res) => {
   try {
+    const currentUserId = req.user.user_id;
     const { order_id, receipt_number, receipt_date, file_url } = req.body;
     if (!order_id || !receipt_number || !receipt_date) {
       return res.status(400).json({ success: false, message: 'order_id, receipt_number, receipt_date required' });
+    }
+
+    const [ordRows] = await pool.query(`
+      SELECT ord.seller_id, cust.user_id AS buyer_user_id
+      FROM orders ord
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
+      WHERE ord.order_id = ?
+    `, [order_id]);
+    if (ordRows.length === 0) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (Number(ordRows[0].seller_id) !== Number(currentUserId) && Number(ordRows[0].buyer_user_id) !== Number(currentUserId)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to create a receipt for this order.' });
     }
 
     const [result] = await pool.query(

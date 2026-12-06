@@ -299,6 +299,7 @@
 
       } catch (err) {
         console.error('Failed to select partner:', err);
+        document.getElementById('chatMainPane').innerHTML = `<div class="empty-state" style="margin: auto; border: none; color: var(--danger);"><div class="empty-title">Unable to load conversation</div><div class="empty-desc">${Utils.escapeHtml(err.message)}</div></div>`;
       }
     }
 
@@ -325,10 +326,10 @@
             <div class="message-bubble ${isOutgoing ? 'outgoing' : 'incoming'}">
               ${m.project_name ? `
                 <div style="font-size: 0.72rem; font-weight: 700; margin-bottom: 2px; opacity: 0.85;">
-                  🏗️ ${m.project_name}
+                  🏗️ ${Utils.escapeHtml(m.project_name)}
                 </div>
               ` : ''}
-              <div>${m.message_text}</div>
+              <div>${Utils.escapeHtml(m.message_text)}</div>
               <div class="msg-time">${Utils.formatDateTime(m.sent_at)}</div>
             </div>
           `;

@@ -1,17 +1,15 @@
 // utils/distance.js
 /**
- * Returns the Haversine distance calculation SQL snippet.
- * @param {number} lat - latitude in degrees
- * @param {number} lon - longitude in degrees
- * @returns {string} SQL expression that calculates distance in km.
+ * Returns the Haversine distance calculation SQL snippet in km.
+ * Expects 3 parameters when using '?' placeholders: (lat, lon, lat).
  */
-function haversineSQL(lat, lon) {
-  // Earth radius in km = 6371
+function haversineSQL(latExpr = '?', lonExpr = '?', latExpr2 = latExpr) {
   return `
-    (6371 * ACOS(
-      COS(RADIANS(${lat})) * COS(RADIANS(l.latitude)) *
-      COS(RADIANS(l.longitude) - RADIANS(${lon})) +
-      SIN(RADIANS(${lat})) * SIN(RADIANS(l.latitude))
-    ))`;
+    (6371 * ACOS(LEAST(1.0, GREATEST(-1.0,
+      COS(RADIANS(${latExpr})) * COS(RADIANS(l.latitude)) *
+      COS(RADIANS(l.longitude) - RADIANS(${lonExpr})) +
+      SIN(RADIANS(${latExpr2})) * SIN(RADIANS(l.latitude))
+    ))))`;
 }
+
 module.exports = { haversineSQL };

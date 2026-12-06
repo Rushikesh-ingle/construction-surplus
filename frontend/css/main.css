@@ -482,6 +482,12 @@ button, input, select, textarea {
   margin-bottom: 28px;
   flex-wrap: wrap;
   gap: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .page-title {

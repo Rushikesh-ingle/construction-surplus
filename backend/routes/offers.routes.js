@@ -87,7 +87,12 @@ router.get('/offers/:id', requireAuth, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Offer not found.' });
     }
 
-    res.json({ success: true, data: rows[0] });
+    const offer = rows[0];
+    if (Number(offer.seller_id) !== Number(req.user.user_id) && Number(offer.buyer_user_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to view this offer.' });
+    }
+
+    res.json({ success: true, data: offer });
   } catch (err) {
     console.error('Get offer error:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -126,6 +131,10 @@ router.post('/offers', requireAuth, async (req, res) => {
 
     if (material.seller_id === userId) {
       return res.status(400).json({ success: false, message: 'You cannot make an offer on your own material.' });
+    }
+
+    if ((material.status || '').toUpperCase() !== 'AVAILABLE') {
+      return res.status(400).json({ success: false, message: `This material is currently ${material.status} and cannot receive offers.` });
     }
 
     if (numQty > parseFloat(material.quantity)) {
@@ -203,12 +212,27 @@ router.patch('/offers/:id/status', requireAuth, async (req, res) => {
 
     const offer = offers[0];
 
-    // Authorization: seller can accept/reject/counter; buyer can accept counter
-    const isSeller = offer.seller_id === userId;
-    const isBuyer = offer.buyer_user_id === userId;
+    // Authorization & state transitions:
+    // PENDING -> Seller can ACCEPTED, REJECTED, or COUNTERED
+    // COUNTERED -> Buyer can ACCEPTED or REJECTED
+    const isSeller = Number(offer.seller_id) === Number(userId);
+    const isBuyer = Number(offer.buyer_user_id) === Number(userId);
+    const currentStatus = (offer.status || '').toUpperCase();
 
     if (!isSeller && !isBuyer) {
       return res.status(403).json({ success: false, message: 'You are not authorized to modify this offer.' });
+    }
+
+    if (currentStatus === 'ACCEPTED' || currentStatus === 'REJECTED') {
+      return res.status(400).json({ success: false, message: `Offer is already ${currentStatus} and cannot be modified.` });
+    }
+
+    if (currentStatus === 'PENDING' && !isSeller) {
+      return res.status(403).json({ success: false, message: 'Only the seller can accept, counter, or decline a pending offer.' });
+    }
+
+    if (currentStatus === 'COUNTERED' && !isBuyer) {
+      return res.status(403).json({ success: false, message: 'Only the buyer can accept or decline a counter offer.' });
     }
 
     if (newStatus === 'COUNTERED') {

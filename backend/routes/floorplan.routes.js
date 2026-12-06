@@ -21,7 +21,7 @@ router.post('/customer/generate-floor-plan', async (req, res) => {
 
     // Basic validation (ensure required fields are present)
     if (!plotArea || !plotWidth || !plotLength || !buildingType || !floors) {
-      return res.status(400).json({ success: false, error: 'Missing required building details' });
+      return res.status(400).json({ success: false, message: 'Missing required building details', error: 'Missing required building details' });
     }
 
     // Construct a concise prompt for the image model
@@ -31,11 +31,18 @@ router.post('/customer/generate-floor-plan', async (req, res) => {
 
     // Call the image generation service
     const imageUrl = await generateImage(prompt);
+    if (!imageUrl) {
+      return res.status(503).json({
+        success: false,
+        message: 'Floor plan image service is not configured or unavailable (check OPENAI_API_KEY).',
+        error: 'Floor plan image service is not configured or unavailable (check OPENAI_API_KEY).'
+      });
+    }
 
     return res.json({ success: true, imageUrl });
   } catch (err) {
     console.error('Error generating floor plan:', err);
-    return res.status(500).json({ success: false, error: 'Failed to generate floor plan' });
+    return res.status(500).json({ success: false, message: 'Failed to generate floor plan', error: 'Failed to generate floor plan' });
   }
 });
 

@@ -31,10 +31,15 @@
       .catalog-layout {
         grid-template-columns: 1fr;
       }
+      .filter-card {
+        position: static;
+      }
     }
-    .filter-card {
-      position: sticky;
-      top: calc(var(--header-height) + 20px);
+    @media (min-width: 993px) {
+      .filter-card {
+        position: sticky;
+        top: calc(var(--header-height) + 20px);
+      }
     }
     .catalog-toolbar {
       background: #ffffff;
@@ -129,6 +134,9 @@
               <button type="button" id="applyFiltersBtn" class="btn btn-primary btn-block">
                 Apply Filters
               </button>
+              <button type="button" id="nearbySearchBtn" class="btn btn-outline btn-block btn-sm" style="margin-top: 8px;">
+                📍 Find Near My Location
+              </button>
             </div>
           </div>
         </aside>
@@ -181,12 +189,26 @@
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('search')) document.getElementById('filterSearch').value = urlParams.get('search');
       if (urlParams.get('category_id')) document.getElementById('filterCategory').value = urlParams.get('category_id');
-      if (urlParams.get('city')) document.getElementById('filterCity').value = urlParams.get('city');
+      if (urlParams.get('city')) {
+        const cityParam = urlParams.get('city').trim();
+        const citySelect = document.getElementById('filterCity');
+        const matchedOpt = Array.from(citySelect.options).find(o => o.value.toLowerCase() === cityParam.toLowerCase());
+        if (matchedOpt) {
+          citySelect.value = matchedOpt.value;
+        } else if (cityParam) {
+          const opt = document.createElement('option');
+          opt.value = cityParam;
+          opt.textContent = cityParam;
+          citySelect.appendChild(opt);
+          citySelect.value = cityParam;
+        }
+      }
 
       loadMaterials();
 
       document.getElementById('applyFiltersBtn').addEventListener('click', loadMaterials);
       document.getElementById('sortSelect').addEventListener('change', loadMaterials);
+      document.getElementById('nearbySearchBtn').addEventListener('click', loadNearbyMaterials);
       document.getElementById('resetFiltersBtn').addEventListener('click', () => {
         document.getElementById('filterSearch').value = '';
         document.getElementById('filterCategory').value = '';
@@ -195,6 +217,9 @@
         document.getElementById('filterMinPrice').value = '';
         document.getElementById('filterMaxPrice').value = '';
         document.getElementById('filterNegotiable').checked = false;
+        if (window.location.search) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
         loadMaterials();
       });
     });
@@ -312,6 +337,75 @@
         console.error('Failed to load materials:', err);
         grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1; color: var(--danger);">Error loading materials: ${err.message}</div>`;
       }
+    }
+
+    function loadNearbyMaterials() {
+      const grid = document.getElementById('materialsGrid');
+      const btn = document.getElementById('nearbySearchBtn');
+      if (!navigator.geolocation) {
+        Utils.showToast('Geolocation is not supported by your browser.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Detecting location...';
+      grid.innerHTML = '<div class="loading-container" style="grid-column: 1/-1;"><div class="spinner"></div></div>';
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await API.get('/materials/nearby', { latitude, longitude, radius: 100 });
+          if (!res.success) throw new Error(res.message);
+
+          document.getElementById('resultsCount').textContent = res.data.length;
+          if (res.data.length === 0) {
+            grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1;"><div class="empty-icon">📍</div><div class="empty-title">No Nearby Surplus Within 100 km</div><button onclick="loadMaterials()" class="btn btn-secondary btn-sm">Show All Catalog</button></div>`;
+            return;
+          }
+
+          grid.innerHTML = res.data.map(m => `
+            <div class="material-card">
+              <div class="material-card-top">
+                <span class="badge badge-primary">${m.category_name}</span>
+                <span class="badge badge-info">${Number(m.distance_km).toFixed(1)} km away</span>
+              </div>
+              <div class="material-card-body">
+                <h3 class="material-card-title">${m.material_name}</h3>
+                <p class="material-card-desc">${m.description || 'Surplus stock ready for immediate pickup and deployment.'}</p>
+                <div class="material-meta-row">
+                  <span>📍 ${m.city || 'Local Site'}, ${m.state || ''}</span>
+                  <span>Stock: <strong>${parseFloat(m.quantity)} ${m.unit || 'units'}</strong></span>
+                </div>
+                <div class="material-meta-row">
+                  <span>👤 ${m.seller_company || m.seller_name}</span>
+                  <span>⭐ ${(parseFloat(m.seller_trust_score || 50) / 20).toFixed(1)}</span>
+                </div>
+                <div class="material-price-box">
+                  <div>
+                    <div class="material-price">${Utils.formatCurrency(m.price)}</div>
+                    <small style="color: var(--text-muted);">per ${m.unit || 'unit'}</small>
+                  </div>
+                  ${m.is_negotiable ? '<span class="badge badge-info">Negotiable</span>' : '<span class="badge badge-neutral">Fixed Price</span>'}
+                </div>
+              </div>
+              <div class="material-card-footer">
+                <a href="material-details.html?id=${m.material_id}" class="btn btn-primary btn-block btn-sm">View Specs & Offer</a>
+              </div>
+            </div>
+          `).join('');
+        } catch (err) {
+          Utils.showToast(err.message, 'error');
+          loadMaterials();
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '📍 Find Near My Location';
+        }
+      }, (err) => {
+        Utils.showToast('Unable to get location: ' + err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '📍 Find Near My Location';
+        loadMaterials();
+      });
     }
   </script>
 </body>

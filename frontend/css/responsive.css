@@ -1,29 +1,7 @@
 /* Responsive Breakpoints & Mobile Adaptations */
 
-/* Tablet & Smaller (< 1024px) */
-@media (max-width: 1024px) {
-
-    .nav-links {
-        gap: 16px;
-    }
-
-    .materials-grid {
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    }
-
-}
-
-/* Mobile Devices (< 768px) */
-@media (max-width: 768px) {
-
-    :root {
-        --header-height: 64px;
-    }
-
-    .site-header {
-        position: sticky;
-        top: 0;
-    }
+/* Tablet & Smaller (< 1080px): Collapse long nav bar into toggle menu to avoid horizontal overflow */
+@media (max-width: 1080px) {
 
     .nav-toggle-btn {
         display: flex !important;
@@ -36,6 +14,7 @@
         border-radius: var(--radius-sm);
         cursor: pointer;
         color: var(--text-main);
+        flex-shrink: 0;
     }
 
     .nav-links {
@@ -50,6 +29,7 @@
         border-bottom: 1px solid var(--border-color);
         box-shadow: var(--shadow-lg);
         gap: 8px;
+        z-index: 99;
     }
 
     .nav-links.show {
@@ -72,6 +52,24 @@
 
     .nav-links a.active::after {
         display: none;
+    }
+
+    .materials-grid {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+
+}
+
+/* Mobile Devices (< 768px) */
+@media (max-width: 768px) {
+
+    :root {
+        --header-height: 64px;
+    }
+
+    .site-header {
+        position: sticky;
+        top: 0;
     }
 
     .page-header {

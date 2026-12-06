@@ -219,9 +219,20 @@ router.post('/project-requirements', requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Required quantity must be greater than 0.' });
     }
 
-    // Verify project exists
-    const [prj] = await pool.query('SELECT project_id FROM projects WHERE project_id = ?', [project_id]);
+    // Verify project exists and caller owns or is assigned builder on the project
+    const [prj] = await pool.query(`
+      SELECT p.project_id, cust.user_id AS customer_user_id, b.user_id AS builder_user_id
+      FROM projects p
+      JOIN customers cust ON p.customer_id = cust.customer_id
+      LEFT JOIN builders b ON p.builder_id = b.builder_id
+      WHERE p.project_id = ?
+    `, [project_id]);
     if (prj.length === 0) return res.status(404).json({ success: false, message: 'Project not found.' });
+
+    const callerId = Number(req.user.user_id);
+    if (Number(prj[0].customer_user_id) !== callerId && Number(prj[0].builder_user_id) !== callerId) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to add requirements to this project.' });
+    }
 
     // Verify category exists
     const [cat] = await pool.query('SELECT category_id, unit_label FROM categories WHERE category_id = ?', [category_id]);

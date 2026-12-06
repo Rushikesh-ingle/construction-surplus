@@ -236,6 +236,34 @@ router.put('/materials/:id', requireAuth, async (req, res) => {
       status
     } = req.body;
 
+    let parsedQty = null;
+    if (quantity !== undefined && quantity !== '') {
+      parsedQty = parseFloat(quantity);
+      if (isNaN(parsedQty) || parsedQty < 0) {
+        return res.status(400).json({ success: false, message: 'Quantity cannot be negative.' });
+      }
+    }
+
+    let parsedPrice = null;
+    if (price !== undefined && price !== '') {
+      parsedPrice = parseFloat(price);
+      if (isNaN(parsedPrice) || parsedPrice < 0) {
+        return res.status(400).json({ success: false, message: 'Price cannot be negative.' });
+      }
+    }
+
+    if (category_id) {
+      const [cat] = await pool.query('SELECT category_id FROM categories WHERE category_id = ?', [category_id]);
+      if (cat.length === 0) return res.status(400).json({ success: false, message: 'Selected category does not exist.' });
+    }
+    if (location_id) {
+      const [loc] = await pool.query('SELECT location_id FROM locations WHERE location_id = ?', [location_id]);
+      if (loc.length === 0) return res.status(400).json({ success: false, message: 'Selected location does not exist.' });
+    }
+
+    const cleanCond = condition_type ? condition_type.toUpperCase() : null;
+    const cleanStatus = status ? status.toUpperCase() : null;
+
     await pool.query(
       `UPDATE materials
        SET material_name = COALESCE(?, material_name),
@@ -254,12 +282,12 @@ router.put('/materials/:id', requireAuth, async (req, res) => {
         description !== undefined ? description : null,
         category_id || null,
         location_id || null,
-        quantity !== undefined ? parseFloat(quantity) : null,
+        parsedQty,
         unit || null,
-        condition_type || null,
-        price !== undefined ? parseFloat(price) : null,
+        cleanCond,
+        parsedPrice,
         is_negotiable !== undefined ? (is_negotiable ? 1 : 0) : null,
-        status || null,
+        cleanStatus,
         materialId
       ]
     );

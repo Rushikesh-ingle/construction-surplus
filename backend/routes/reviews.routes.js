@@ -98,9 +98,28 @@ router.post('/reviews', requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, message: 'You cannot review yourself.' });
     }
 
-    // Verify order exists
-    const [orders] = await pool.query('SELECT * FROM orders WHERE order_id = ?', [order_id]);
+    // Verify order exists and user is a participant reviewing the counterparty
+    const [orders] = await pool.query(`
+      SELECT ord.order_id, ord.seller_id, cust.user_id AS buyer_user_id
+      FROM orders ord
+      JOIN customers cust ON ord.buyer_id = cust.customer_id
+      WHERE ord.order_id = ?
+    `, [order_id]);
     if (orders.length === 0) return res.status(404).json({ success: false, message: 'Order not found.' });
+
+    const order = orders[0];
+    const fromId = Number(from_user_id);
+    const toId = Number(to_user_id);
+    const sellerId = Number(order.seller_id);
+    const buyerId = Number(order.buyer_user_id);
+
+    if (fromId !== sellerId && fromId !== buyerId) {
+      return res.status(403).json({ success: false, message: 'You can only review orders you participated in.' });
+    }
+    const expectedCounterparty = fromId === sellerId ? buyerId : sellerId;
+    if (toId !== expectedCounterparty) {
+      return res.status(400).json({ success: false, message: 'to_user_id must match the counterparty of this order.' });
+    }
 
     // Check if user already reviewed this order
     const [existing] = await pool.query(
